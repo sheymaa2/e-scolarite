@@ -1,2 +1,98 @@
-# e-scolarite
-Plateforme e-Scolarité : demande et suivi en ligne des documents administratifs 
+# e-Scolarité
+
+Plateforme de services pour les étudiants de l'ENSA de Tétouan : demande et suivi en ligne des documents administratifs (attestation de scolarité, attestation de réussite, relevé de notes, convention de stage).
+
+Projet du module **Méthodologies et Génie Logiciel** — Génie Informatique, 2e année.
+Équipe : Amal MNAHAJ, Chaimaa RACILE, Farah BEL AALI, Omar EL HORRE, Souraya LAZAAR.
+Encadrant : Pr. Mohamed Yassin CHKOURI.
+
+Les règles de travail de l'équipe sont dans le **cahier des charges du livrable 3**. Les noms des classes, des méthodes et des tables suivent le **document de conception**.
+
+## Technologies
+
+PHP 8 (sans framework) · MySQL · Bootstrap 5 · Dompdf (PDF) · PHPMailer + Mailtrap (emails) · XAMPP
+
+## Installation (une seule fois)
+
+1. Installer **XAMPP**, démarrer **Apache** et **MySQL**.
+2. Cloner le dépôt dans le dossier de XAMPP :
+   ```
+   cd C:/xampp/htdocs
+   git clone https://github.com/sheymaa2/e-scolarite.git
+   cd e-scolarite
+   git checkout develop
+   ```
+3. Dans **phpMyAdmin** (`http://localhost/phpmyadmin`), importer `database/schema.sql` puis `database/seed.sql`.
+   Ces fichiers créent la base `escolarite` et la remplissent avec des données de test fictives.
+4. Copier `config/config.example.php` en `config/config.php`, puis y mettre ses identifiants Mailtrap.
+   `config/config.php` n'est jamais envoyé sur GitHub.
+5. Ouvrir **http://localhost/e-scolarite** : la page d'accueil doit s'afficher.
+
+Les bibliothèques Dompdf et PHPMailer sont déjà dans `vendor/` : rien à installer.
+
+## Arborescence
+
+```
+e-scolarite/
+  config/        config.example.php, init.php (config.php : local, ignoré)
+  database/      schema.sql, seed.sql
+  classes/       une classe PHP par classe du diagramme + Database.php, Mailer.php, PdfGenerator.php
+  etudiant/      pages de l'espace étudiant
+  admin/         pages de l'espace administration (agents et administrateur)
+  templates/     header.php, footer.php, documents/ (modèles HTML des 4 documents)
+  assets/        css/, js/, img/
+  docs/          maquettes/, captures/ du livrable
+  storage/       documents/ (PDF générés, ignorés par Git)
+  vendor/        Dompdf et PHPMailer
+  index.php      page d'accueil
+```
+
+## Écrire une page
+
+Chaque page commence et finit de la même façon :
+
+```php
+<?php
+require_once __DIR__ . '/../config/init.php';   // configuration, session, classes
+
+$titre = 'Suivre ma demande';                  // titre de l'onglet
+// $espace = 'admin';                          // pour une page de l'espace administration
+require __DIR__ . '/../templates/header.php';
+?>
+
+<!-- contenu de la page (Bootstrap) -->
+
+<?php require __DIR__ . '/../templates/footer.php'; ?>
+```
+
+Règles à respecter partout :
+
+- base de données : uniquement `Database::getConnexion()` et des **requêtes préparées** ;
+- affichage : tout texte venant d'un formulaire ou de la base passe par `e($texte)` ;
+- adresses internes : `url('etudiant/suivi.php')` ;
+- statuts : `EN_ATTENTE`, `ACCEPTEE`, `REFUSEE`, `OUVERTE`, `TRAITEE`, avec les classes CSS `statut-en-attente`, `statut-acceptee`, etc.
+
+## Travailler avec Git
+
+On ne travaille **jamais** sur `main` ni sur `develop`. Une branche par ticket Jira :
+
+```
+git checkout develop
+git pull
+git checkout -b feature/ESCO-7-formulaire
+# ... travail, commits fréquents : "ESCO-7 ajoute les champs de la convention"
+git push -u origin feature/ESCO-7-formulaire
+```
+
+Puis une **pull request vers `develop`** sur GitHub. `develop` est fusionnée dans `main` à la fin de chaque sprint (v0.1, v0.2, v1.0).
+
+Avant le premier commit, chacun configure Git avec l'email de son compte GitHub :
+
+```
+git config --global user.name "Prénom Nom"
+git config --global user.email "email-du-compte-github"
+```
+
+## Comptes de test
+
+Les comptes du personnel (un agent des affaires estudiantines, un agent du service des stages, un administrateur) sont créés par `database/seed.sql`. Leurs identifiants de test seront ajoutés ici avec ce fichier.

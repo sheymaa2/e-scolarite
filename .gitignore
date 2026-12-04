@@ -1,0 +1,13 @@
+# Configuration locale : contient les mots de passe (base, Mailtrap) — jamais sur GitHub
+config/config.php
+
+# PDF générés par l'application (chacun génère les siens en local)
+storage/documents/*
+!storage/documents/.gitkeep
+
+# Fichiers des éditeurs et du système
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+*.log

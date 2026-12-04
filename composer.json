@@ -1,0 +1,13 @@
+{
+    "name": "ensa-tetouan/e-scolarite",
+    "description": "Plateforme e-Scolarité : demande et suivi en ligne des documents administratifs",
+    "type": "project",
+    "require": {
+        "php": ">=8.0",
+        "dompdf/dompdf": "^3.0",
+        "phpmailer/phpmailer": "^7.4"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
