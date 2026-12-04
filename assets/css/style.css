@@ -1,0 +1,39 @@
+/* Styles communs — e-Scolarité
+   Bootstrap fait l'essentiel : ce fichier ne contient que ce qui est propre à l'application. */
+
+/* Couleur de la barre de navigation */
+.bg-ensa {
+    background-color: #1f3864;
+}
+
+/* Couleurs des statuts, identiques partout (spécification, section 15).
+   Toujours afficher le libellé avec la couleur : <span class="badge statut statut-acceptee">Acceptée</span> */
+.statut {
+    font-weight: 600;
+}
+.statut-en-attente {
+    background-color: #fd7e14; /* orange */
+    color: #fff;
+}
+.statut-acceptee {
+    background-color: #198754; /* vert */
+    color: #fff;
+}
+.statut-refusee {
+    background-color: #dc3545; /* rouge */
+    color: #fff;
+}
+.statut-ouverte {
+    background-color: #0d6efd;
+    color: #fff;
+}
+.statut-traitee {
+    background-color: #6c757d;
+    color: #fff;
+}
+
+/* Mention « en retard » dans les listes de demandes */
+.en-retard {
+    color: #dc3545;
+    font-weight: 600;
+}
