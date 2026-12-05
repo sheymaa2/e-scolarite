@@ -1,13 +1,323 @@
 /* Styles communs — e-Scolarité
-   Bootstrap fait l'essentiel : ce fichier ne contient que ce qui est propre à l'application. */
+   Bootstrap fait l'essentiel : ce fichier ne contient que ce qui est propre à l'application.
+   Les couleurs reprennent la maquette « Thème » du fichier Figma. */
 
-/* Couleur de la barre de navigation */
-.bg-ensa {
-    background-color: #1f3864;
+:root {
+    --esco-marine: #0f1e5a;
+    --esco-bleu: #1e40af;
+    --esco-bleu-fonce: #1a3796;
+    --esco-gris: #5b6478;
+    --esco-bordure: #e3e8f2;
+    --esco-bordure-champ: #d5dbe7;
+    --esco-fond: #f3f6fc;
+    --esco-doux: #eef3fc;
+    --esco-pastille: #eef2f9;
+    --esco-menu: #3b4560;
+    --esco-degrade: linear-gradient(120deg, #0b1a5c 0%, #1e45c8 55%, #3aa0e3 100%);
+
+    /* Bootstrap reprend ces couleurs pour ses boutons, liens et champs */
+    --bs-primary: #1e40af;
+    --bs-primary-rgb: 30, 64, 175;
+    --bs-link-color: #1e40af;
+    --bs-link-color-rgb: 30, 64, 175;
+    --bs-link-hover-color: #1a3796;
+    --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --bs-body-color: #0f1e5a;
 }
 
-/* Couleurs des statuts, identiques partout (spécification, section 15).
-   Toujours afficher le libellé avec la couleur : <span class="badge statut statut-acceptee">Acceptée</span> */
+body {
+    background-color: var(--esco-fond);
+}
+
+/* Icônes SVG en trait (style Lucide) */
+.icone {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+/* ---------- Boutons ---------- */
+.btn {
+    border-radius: 10px;
+    font-weight: 600;
+}
+.btn-lg {
+    font-size: 1rem;
+    padding: .7rem 1.4rem;
+}
+.btn-primary {
+    --bs-btn-bg: var(--esco-bleu);
+    --bs-btn-border-color: var(--esco-bleu);
+    --bs-btn-hover-bg: var(--esco-bleu-fonce);
+    --bs-btn-hover-border-color: var(--esco-bleu-fonce);
+    --bs-btn-active-bg: var(--esco-bleu-fonce);
+    --bs-btn-active-border-color: var(--esco-bleu-fonce);
+    --bs-btn-disabled-bg: var(--esco-bleu);
+    --bs-btn-disabled-border-color: var(--esco-bleu);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--esco-bleu);
+    --bs-btn-border-color: var(--esco-bleu);
+    --bs-btn-hover-bg: var(--esco-bleu);
+    --bs-btn-hover-border-color: var(--esco-bleu);
+    --bs-btn-active-bg: var(--esco-bleu-fonce);
+    --bs-btn-active-border-color: var(--esco-bleu-fonce);
+}
+/* Bouton blanc à bordure grise (en-tête) */
+.btn-contour {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    background: #fff;
+    border: 1px solid var(--esco-bordure-champ);
+    color: var(--esco-marine);
+    padding: .55rem 1rem;
+}
+.btn-contour:hover {
+    background: var(--esco-doux);
+    border-color: var(--esco-bleu);
+    color: var(--esco-bleu);
+}
+
+/* ---------- Champs de formulaire ---------- */
+.form-label {
+    font-weight: 600;
+    font-size: .9rem;
+    color: var(--esco-marine);
+}
+.form-control,
+.form-select {
+    border-radius: 10px;
+    border-color: var(--esco-bordure-champ);
+    padding: .65rem .9rem;
+}
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--esco-bleu);
+    box-shadow: 0 0 0 .2rem rgba(30, 64, 175, .15);
+}
+
+/* ---------- En-tête ---------- */
+.entete {
+    background: #fff;
+    border-bottom: 1px solid var(--esco-bordure);
+}
+.entete .navbar {
+    min-height: 88px;
+}
+.marque {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+}
+.marque-logo {
+    height: 64px;
+    width: auto;
+}
+.marque-separateur {
+    width: 1px;
+    height: 40px;
+    background: var(--esco-bordure);
+}
+.marque-texte {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+.marque-nom {
+    font-size: 1.375rem;
+    font-weight: 800;
+    color: var(--esco-marine);
+}
+.marque-sous-titre {
+    font-size: .8rem;
+    color: var(--esco-gris);
+}
+
+/* Petits écrans : logo réduit pour que le bouton du menu reste sur la même ligne */
+@media (max-width: 575.98px) {
+    .marque {
+        gap: .6rem;
+    }
+    .marque-logo {
+        height: 44px;
+    }
+    .marque-separateur,
+    .marque-sous-titre {
+        display: none;
+    }
+}
+
+/* Menu en pastille */
+.menu-pastille {
+    background: var(--esco-pastille);
+    border-radius: 14px;
+    padding: 4px;
+    gap: 2px;
+}
+.menu-pastille .nav-link {
+    color: var(--esco-menu);
+    font-weight: 500;
+    font-size: .95rem;
+    padding: .5rem 1.1rem !important;
+    border-radius: 10px;
+}
+.menu-pastille .nav-link:hover {
+    color: var(--esco-bleu);
+}
+.menu-pastille .nav-link.active {
+    background: #fff;
+    color: var(--esco-bleu);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(15, 30, 90, .1);
+}
+
+/* ---------- Bandeau de l'accueil ---------- */
+.bandeau {
+    background: var(--esco-degrade);
+    color: #fff;
+    padding: 4rem 0 7rem;
+}
+.bandeau-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, .14);
+    border: 1px solid rgba(255, 255, 255, .25);
+    border-radius: 999px;
+    padding: .35rem 1rem;
+    font-size: .85rem;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+}
+.bandeau-titre {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+}
+.bandeau-texte {
+    max-width: 640px;
+    font-size: 1.1rem;
+    color: rgba(255, 255, 255, .85);
+    margin-bottom: 1.5rem;
+}
+.bandeau-points {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 2rem;
+}
+.bandeau-points li {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 500;
+}
+
+/* ---------- Cartes ---------- */
+.accueil-cartes {
+    margin-top: -4.5rem; /* les cartes chevauchent le bas du bandeau */
+    position: relative;
+}
+.carte {
+    background: #fff;
+    border: 1px solid var(--esco-bordure);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(15, 30, 90, .08);
+    padding: 2rem;
+}
+.carte-icone {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--esco-doux);
+    color: var(--esco-bleu);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+}
+.carte-icone .icone {
+    width: 24px;
+    height: 24px;
+}
+.carte-titre {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--esco-marine);
+    margin-bottom: .5rem;
+}
+.carte-texte {
+    color: var(--esco-gris);
+    margin-bottom: 1.25rem;
+}
+.puce {
+    background: var(--esco-pastille);
+    color: var(--esco-menu);
+    border-radius: 999px;
+    padding: .35rem .85rem;
+    font-size: .85rem;
+    font-weight: 500;
+}
+
+/* ---------- « Comment ça marche ? » ---------- */
+.etapes {
+    padding: 4rem 0;
+}
+.etapes-titre {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--esco-marine);
+    margin-bottom: 2.5rem;
+}
+.etape {
+    text-align: center;
+    padding: 0 .5rem;
+}
+.etape-numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--esco-degrade);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+}
+.etape-titre {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--esco-marine);
+}
+.etape-texte {
+    color: var(--esco-gris);
+    font-size: .92rem;
+    margin: 0;
+}
+
+/* ---------- Pied de page ---------- */
+.pied {
+    background: #fff;
+    border-top: 1px solid var(--esco-bordure);
+    padding: 1.25rem 0;
+    text-align: center;
+    font-size: .875rem;
+    color: var(--esco-gris);
+}
+
+/* ---------- Statuts (spécification, section 15) ----------
+   Couleurs identiques partout. Toujours afficher le libellé avec la couleur :
+   <span class="badge statut statut-acceptee">Acceptée</span> */
 .statut {
     font-weight: 600;
 }

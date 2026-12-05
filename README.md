@@ -41,7 +41,6 @@ e-scolarite/
   admin/         pages de l'espace administration (agents et administrateur)
   templates/     header.php, footer.php, documents/ (modèles HTML des 4 documents)
   assets/        css/, js/, img/
-  docs/          maquettes/, captures/ du livrable
   storage/       documents/ (PDF générés, ignorés par Git)
   vendor/        Dompdf et PHPMailer
   index.php      page d'accueil
