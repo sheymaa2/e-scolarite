@@ -1,9 +1,8 @@
 </main>
 
-<footer class="border-top bg-white py-3 mt-auto">
-    <div class="container small text-muted d-flex flex-wrap justify-content-between gap-2">
-        <span>e-Scolarité — École Nationale des Sciences Appliquées de Tétouan</span>
-        <span>Projet du module Méthodologies et Génie Logiciel</span>
+<footer class="pied mt-auto">
+    <div class="container">
+        ENSA Tétouan — Université Abdelmalek Essaâdi · Plateforme e-Scolarité
     </div>
 </footer>
 
