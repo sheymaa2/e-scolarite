@@ -108,6 +108,28 @@ class Etudiant
     {
         return $this->semestresSansResultat($anneeUniversitaire, $semestres) === [];
     }
+        /**
+     * ESCO-11 — Suivre ma demande : retrouve une demande à partir de l'email et du numéro de suivi.
+     * Même réponse (null) quelle que soit la donnée fausse (RG-02).
+     *
+     * @return array|null numero_suivi, statut, date_depot, date_decision, message_refus,
+     *                    type_document, service, motif_refus
+     */
+    public static function suivreDemande(string $email, string $numeroSuivi): ?array
+    {
+        $requete = Database::getConnexion()->prepare(
+            'SELECT d.numero_suivi, d.statut, d.date_depot, d.date_decision, d.message_refus,
+                    t.libelle AS type_document, s.nom AS service, m.libelle AS motif_refus
+               FROM demande d
+               JOIN etudiant e      ON e.numero_apogee = d.numero_apogee
+               JOIN type_document t ON t.code = d.code_type_document
+               JOIN service s       ON s.code = t.code_service
+          LEFT JOIN motif_refus m   ON m.id = d.id_motif_refus
+              WHERE d.numero_suivi = ? AND LOWER(e.email_institutionnel) = LOWER(?)'
+        );
+        $requete->execute([strtoupper(trim($numeroSuivi)), trim($email)]);
+        return $requete->fetch() ?: null;
+    }
 
     public static function depuisLigne(array $l): Etudiant
     {
