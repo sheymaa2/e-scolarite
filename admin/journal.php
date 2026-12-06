@@ -17,7 +17,7 @@ require __DIR__ . '/../templates/header.php';
 <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
     <div>
         <h1 class="h2 mb-1">Journal des actions</h1>
-        <p class="text-secondary mb-0">Toutes les actions du personnel et du système, de la plus récente à la plus ancienne. Le journal ne peut être ni modifié ni supprimé (RG-19).</p>
+        <p class="text-secondary mb-0">Toutes les actions du personnel et du système, de la plus récente à la plus ancienne. Le journal ne peut être ni modifié ni supprimé.</p>
     </div>
     <a class="btn btn-contour" href="<?= url('admin/relances.php') ?>">Relances</a>
 </div>

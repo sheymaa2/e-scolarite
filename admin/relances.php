@@ -63,7 +63,7 @@ $bouton = function (string $numero): string {
 
 <div class="carte mb-4">
     <h2 class="h5 mb-3">Demandes en retard <span class="badge text-bg-danger"><?= count($demandes) ?></span></h2>
-    <p class="small text-secondary">En attente depuis plus de <?= e(Parametre::get('DELAI_RETARD_JOURS', '5')) ?> jours ouvrables (RG-12).</p>
+    <p class="small text-secondary">En attente depuis plus de <?= e(Parametre::get('DELAI_RETARD_JOURS', '5')) ?> jours ouvrables.</p>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead><tr><th>N° de suivi</th><th>Étudiant</th><th>Document</th><th>Service</th><th>Déposée le</th><th></th></tr></thead>
