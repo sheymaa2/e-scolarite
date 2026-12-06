@@ -21,10 +21,10 @@ table.notes td { border: 1px solid #888; padding: 4px; }
 .pied { position: fixed; bottom: -8mm; left: 0; right: 0; text-align: center; font-size: 8pt; color: #555; border-top: 1px solid #ccc; padding-top: 3px; }
 </style></head><body>
 <table class="entete"><tr><td style="width:80px">{{logo_html}}</td><td class="entete-texte"><b>{{ecole_nom}}</b><br>{{entete}}</td></tr></table>
-<div class="pied">{{ecole_nom}} · {{ecole_adresse}} · Tél. {{ecole_telephone}} · Fax {{ecole_fax}} · {{ecole_site_web}}</div>
+<div class="pied">{{ecole_nom}} · {{ecole_adresse}} · <span style="white-space:nowrap">Tél. {{ecole_telephone}}</span> · {{ecole_email}} · {{ecole_site_web}}</div>
 <h1>CONVENTION DE STAGE</h1>
 <div class="ref">Réf. : {{reference}}</div>
-<p><b>Entre</b> l'{{ecole_nom}}, représentée par son Directeur, ci-après « l'Établissement »,</p>
+<p><b>Entre</b> l'{{ecole_nom}}, représentée par son Directeur, {{nom_directeur}}, ci-après « l'Établissement »,</p>
 <p><b>Et</b> l'entreprise <b>{{entreprise}}</b>, {{adresse_entreprise}}, {{ville_entreprise}} (Tél. {{telephone_entreprise}}, {{email_entreprise}}), ci-après « l'Entreprise »,</p>
 <p><b>Concernant</b> l'étudiant(e) <b>{{nom}} {{prenom}}</b>, CIN {{cin}}, N° Apogée {{numero_apogee}}, inscrit(e) en {{annee_etudes}} du {{cycle}}, filière {{filiere}}.</p>
 <p><b>Article 1 — Objet.</b> La présente convention règle les rapports entre l'Établissement, l'Entreprise et l'étudiant(e) pour un stage de type <b>{{type_stage}}</b>.</p>
