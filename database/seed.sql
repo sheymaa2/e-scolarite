@@ -23,12 +23,14 @@ INSERT INTO type_document (code, code_service, libelle) VALUES
   ('ATTESTATION_SCOLARITE', 'SAE', 'Attestation de scolarité'),
   ('CONVENTION_STAGE', 'STAGES', 'Convention de stage');
 
--- Un modèle actif par type de document (les textes complets sont dans templates/documents/, ESCO-10)
+-- Un modèle actif par type de document (textes dans templates/documents/, ESCO-10).
+-- Cachet et signature : images SPÉCIMEN, remplacées par les vraies images de l'École avant la mise en service.
+-- La convention n'a pas de cachet : elle est signée sur papier par les trois parties.
 INSERT INTO modele (code_type_document, version, texte, entete, image_cachet, image_signature, signataire, actif, date_mise_a_jour) VALUES
-  ('RELEVE_NOTES', 1, 'templates/documents/releve_notes.html', 'Royaume du Maroc — Université Abdelmalek Essaâdi — École Nationale des Sciences Appliquées de Tétouan', NULL, NULL, 'Le Directeur', 1, '2026-12-01 09:00:00'),
-  ('ATTESTATION_REUSSITE', 1, 'templates/documents/attestation_reussite.html', 'Royaume du Maroc — Université Abdelmalek Essaâdi — École Nationale des Sciences Appliquées de Tétouan', NULL, NULL, 'Le Directeur', 1, '2026-12-01 09:00:00'),
-  ('ATTESTATION_SCOLARITE', 1, 'templates/documents/attestation_scolarite.html', 'Royaume du Maroc — Université Abdelmalek Essaâdi — École Nationale des Sciences Appliquées de Tétouan', NULL, NULL, 'Le Directeur', 1, '2026-12-01 09:00:00'),
-  ('CONVENTION_STAGE', 1, 'templates/documents/convention_stage.html', 'Royaume du Maroc — Université Abdelmalek Essaâdi — École Nationale des Sciences Appliquées de Tétouan', NULL, NULL, 'Le Directeur', 1, '2026-12-01 09:00:00');
+  ('RELEVE_NOTES', 1, 'templates/documents/releve_notes.html', 'Royaume du Maroc — Université Abdelmalek Essaâdi', 'assets/img/cachet-specimen.png', 'assets/img/signature-specimen.png', 'Le Directeur', 1, '2026-12-01 09:00:00'),
+  ('ATTESTATION_REUSSITE', 1, 'templates/documents/attestation_reussite.html', 'Royaume du Maroc — Université Abdelmalek Essaâdi', 'assets/img/cachet-specimen.png', 'assets/img/signature-specimen.png', 'Le Directeur', 1, '2026-12-01 09:00:00'),
+  ('ATTESTATION_SCOLARITE', 1, 'templates/documents/attestation_scolarite.html', 'Royaume du Maroc — Université Abdelmalek Essaâdi', 'assets/img/cachet-specimen.png', 'assets/img/signature-specimen.png', 'Le Directeur', 1, '2026-12-01 09:00:00'),
+  ('CONVENTION_STAGE', 1, 'templates/documents/convention_stage.html', 'Royaume du Maroc — Université Abdelmalek Essaâdi', NULL, NULL, 'Le Directeur', 1, '2026-12-01 09:00:00');
 
 -- Motifs de refus (étape 11)
 INSERT INTO motif_refus (id, libelle, actif) VALUES
