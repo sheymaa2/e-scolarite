@@ -130,6 +130,23 @@ class Etudiant
         $requete->execute([strtoupper(trim($numeroSuivi)), trim($email)]);
         return $requete->fetch() ?: null;
     }
+        /**
+     * ESCO-12 — Déposer une réclamation (séquence « Déposer une réclamation », RG-13 à RG-15).
+     * La demande doit être celle de cet étudiant et permettre une réclamation.
+     *
+     * @throws RuntimeException si la réclamation n'est pas possible
+     */
+    public function deposerReclamation(Demande $demande, string $objet, string $message): Reclamation
+    {
+        if ($demande->numeroApogee !== $this->numeroApogee) {
+            throw new RuntimeException('Cette demande n’appartient pas à cet étudiant.');
+        }
+        $raison = $demande->motifReclamationImpossible();
+        if ($raison !== null) {
+            throw new RuntimeException($raison);
+        }
+        return Reclamation::creer($demande->numeroSuivi, $objet, $message);
+    }
 
     /** Un étudiant par son N° Apogée (ex. au clic sur le lien de confirmation), ou null */
     public static function trouver(int $numeroApogee): ?Etudiant
