@@ -131,6 +131,15 @@ class Etudiant
         return $requete->fetch() ?: null;
     }
 
+    /** Un étudiant par son N° Apogée (ex. au clic sur le lien de confirmation), ou null */
+    public static function trouver(int $numeroApogee): ?Etudiant
+    {
+        $requete = Database::getConnexion()->prepare('SELECT * FROM etudiant WHERE numero_apogee = ?');
+        $requete->execute([$numeroApogee]);
+        $ligne = $requete->fetch();
+        return $ligne ? self::depuisLigne($ligne) : null;
+    }
+
     public static function depuisLigne(array $l): Etudiant
     {
         $e = new Etudiant();
