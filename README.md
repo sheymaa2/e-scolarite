@@ -95,4 +95,22 @@ git config --global user.email "email-du-compte-github"
 
 ## Comptes de test
 
-Les comptes du personnel (un agent des affaires estudiantines, un agent du service des stages, un administrateur) sont créés par `database/seed.sql`. Leurs identifiants de test seront ajoutés ici avec ce fichier.
+Créés par `database/seed.sql` (données fictives, mot de passe de test uniquement) :
+
+| Login | Rôle | Mot de passe |
+|---|---|---|
+| `agent.sae` | Agent du service des affaires estudiantines | `Test1234!` |
+| `agent.stages` | Agent du service des stages | `Test1234!` |
+| `admin` | Administrateur | `Test1234!` |
+
+Demandes utiles pour les tests (email + numéro de suivi dans « Suivre ma demande ») :
+
+| Étudiant (email) | Numéro de suivi | Situation |
+|---|---|---|
+| sara.alami@etu.uae.ac.ma | DEM-2026-0042-K7Q | Refusée, réclamation ouverte |
+| imane.berrada@etu.uae.ac.ma | DEM-2026-0029-T8R | Acceptée |
+| hajar.idrissi@etu.uae.ac.ma | DEM-2026-0033-W5N | En attente, en retard (RG-12) |
+| youssef.benani@etu.uae.ac.ma | DEM-2026-0038-M2X | En retard, réclamation ouverte |
+| mehdi.chraibi@etu.uae.ac.ma | DEM-2026-0046-H2D | En attente récente ; aucun résultat publié (RG-08) |
+
+Pour remettre la base à zéro : réimporter `schema.sql` puis `seed.sql`.
