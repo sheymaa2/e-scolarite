@@ -40,18 +40,18 @@ INSERT INTO motif_refus (id, libelle, actif) VALUES
   (4, 'Dossier incomplet', 1),
   (5, 'Autre', 1);
 
--- Paramètres (étape 18). Les valeurs « à compléter » se remplissent avant la démonstration.
+-- Paramètres (étape 18). Coordonnées de l’École relevées sur le site officiel ensate.uae.ac.ma (pas de fax publié : l’email le remplace).
 INSERT INTO parametre (cle, valeur, description) VALUES
   ('DELAI_RETARD_JOURS', '5', 'Nombre de jours ouvrables au-delà duquel une demande en attente est en retard (RG-12)'),
   ('DELAI_CONFIRMATION_HEURES', '24', 'Durée de validité d’un lien envoyé par email, en heures (RG-04)'),
   ('JOURS_FERIES', '2026-11-06,2026-11-18,2027-01-01,2027-01-11,2027-01-14,2027-05-01', 'Jours fériés exclus du calcul des jours ouvrables (AAAA-MM-JJ, séparés par des virgules)'),
   ('ANNEE_UNIVERSITAIRE', '2026-2027', 'Année universitaire en cours'),
   ('ECOLE_NOM', 'École Nationale des Sciences Appliquées de Tétouan', 'Nom de l’école repris dans les documents'),
-  ('ECOLE_ADRESSE', 'à compléter', 'Adresse de l’école reprise dans les documents'),
-  ('ECOLE_TELEPHONE', 'à compléter', 'Téléphone de l’école'),
-  ('ECOLE_FAX', 'à compléter', 'Fax de l’école'),
-  ('ECOLE_SITE_WEB', 'à compléter', 'Site web de l’école'),
-  ('NOM_DIRECTEUR', 'à compléter', 'Nom du Directeur, signataire des documents');
+  ('ECOLE_ADRESSE', 'Avenue de la Palestine, Mhanech I, Tétouan, Maroc', 'Adresse de l’école reprise dans les documents'),
+  ('ECOLE_TELEPHONE', '05 39 68 80 27', 'Téléphone de l’école'),
+  ('ECOLE_EMAIL', 'ensate@uae.ac.ma', 'Email de contact de l’école'),
+  ('ECOLE_SITE_WEB', 'ensate.uae.ac.ma', 'Site web de l’école'),
+  ('NOM_DIRECTEUR', 'Pr. Kamal Reklaoui', 'Nom du Directeur, signataire des documents');
 
 -- Étudiants fictifs (mêmes noms que dans les maquettes de l'équipe)
 INSERT INTO etudiant (numero_apogee, cin, cne, nom, prenom, email_institutionnel, date_naissance, lieu_naissance, filiere, cycle, annee_etudes, diplome) VALUES
