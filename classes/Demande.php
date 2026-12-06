@@ -158,6 +158,84 @@ abstract class Demande
         return $chemin;
     }
 
+    /**
+     * Historique des demandes TRAITÉES (acceptées ou refusées), avec filtres (ESCO-18 — étape 15).
+     * Les plus récemment traitées d'abord.
+     *
+     * @param array       $filtres      clés facultatives :
+     *                                  'type'     code du document (ex. 'RELEVE_NOTES')
+     *                                  'statut'   'ACCEPTEE' ou 'REFUSEE'
+     *                                  'du', 'au' période de la décision (AAAA-MM-JJ, bornes incluses)
+     *                                  'etudiant' nom, prénom, N° Apogée ou email (recherche partielle)
+     * @param string|null $codeService  service de l'agent connecté : il ne voit que ses documents
+     *                                  (RG-16) ; null pour l'administrateur (tous les services)
+     * @return array ['lignes' => [...], 'total' => nombre de demandes trouvées]
+     */
+    public static function historique(array $filtres, ?string $codeService, int $page = 1, int $parPage = 20): array
+    {
+        $conditions = ["d.statut IN ('ACCEPTEE', 'REFUSEE')"];
+        $parametres = [];
+
+        if ($codeService !== null) {
+            $conditions[] = 't.code_service = ?';
+            $parametres[] = $codeService;
+        }
+        if (!empty($filtres['type'])) {
+            $conditions[] = 'd.code_type_document = ?';
+            $parametres[] = $filtres['type'];
+        }
+        if (!empty($filtres['statut'])) {
+            $conditions[] = 'd.statut = ?';
+            $parametres[] = $filtres['statut'];
+        }
+        if (!empty($filtres['du'])) {
+            $conditions[] = 'd.date_decision >= ?';
+            $parametres[] = $filtres['du'] . ' 00:00:00';
+        }
+        if (!empty($filtres['au'])) {
+            $conditions[] = 'd.date_decision < ? + INTERVAL 1 DAY';   // le jour « au » est inclus
+            $parametres[] = $filtres['au'];
+        }
+        if (!empty($filtres['etudiant'])) {
+            // % et _ tapés par l'utilisateur sont cherchés tels quels
+            $motif = '%' . addcslashes($filtres['etudiant'], '%_\\') . '%';
+            $conditions[] = "(CONCAT(e.prenom, ' ', e.nom) LIKE ? OR CONCAT(e.nom, ' ', e.prenom) LIKE ?
+                              OR e.email_institutionnel LIKE ? OR CAST(e.numero_apogee AS CHAR) LIKE ?)";
+            array_push($parametres, $motif, $motif, $motif, $motif);
+        }
+
+        $depuis = 'FROM demande d
+                   JOIN etudiant e ON e.numero_apogee = d.numero_apogee
+                   JOIN type_document t ON t.code = d.code_type_document
+                   JOIN service s ON s.code = t.code_service
+                   LEFT JOIN personnel p ON p.id = d.id_agent_decision
+                   LEFT JOIN motif_refus m ON m.id = d.id_motif_refus
+                   WHERE ' . implode(' AND ', $conditions);
+
+        $bd = Database::getConnexion();
+        $compte = $bd->prepare("SELECT COUNT(*) $depuis");
+        $compte->execute($parametres);
+        $total = (int) $compte->fetchColumn();
+
+        $requete = $bd->prepare(
+            "SELECT d.numero_suivi, d.statut, d.date_depot, d.date_decision, d.code_type_document,
+                    t.libelle AS type_document, s.nom AS service,
+                    e.numero_apogee, CONCAT(e.prenom, ' ', e.nom) AS etudiant,
+                    p.nom AS agent, m.libelle AS motif_refus
+             $depuis
+             ORDER BY d.date_decision DESC, d.numero_suivi DESC
+             LIMIT ? OFFSET ?"
+        );
+        foreach ($parametres as $i => $valeur) {
+            $requete->bindValue($i + 1, $valeur);
+        }
+        $requete->bindValue(count($parametres) + 1, $parPage, PDO::PARAM_INT);
+        $requete->bindValue(count($parametres) + 2, ($page - 1) * $parPage, PDO::PARAM_INT);
+        $requete->execute();
+
+        return ['lignes' => $requete->fetchAll(), 'total' => $total];
+    }
+
     /** Libellé du document demandé (ex. « Relevé de notes ») */
     public function getLibelleDocument(): string
     {
