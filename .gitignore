@@ -11,3 +11,6 @@ storage/documents/*
 Thumbs.db
 .DS_Store
 *.log
+
+# Cache des polices généré par Dompdf en local
+vendor/dompdf/dompdf/lib/fonts/*.ufm.json

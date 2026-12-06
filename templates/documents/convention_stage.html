@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><style>
+@page { margin: 18mm 18mm 16mm 18mm; }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 11pt; color: #111; line-height: 1.5; }
+.entete { width: 100%; border-bottom: 2px solid #0B1F5C; padding-bottom: 6px; margin-bottom: 18px; }
+.entete td { vertical-align: middle; }
+.logo { width: 70px; }
+.entete-texte { font-size: 9pt; color: #0B1F5C; text-align: center; }
+.entete-texte b { font-size: 10pt; }
+h1 { text-align: center; font-size: 17pt; color: #0B1F5C; letter-spacing: 1px; margin: 22px 0 6px; }
+.ref { text-align: center; font-size: 9pt; color: #555; margin-bottom: 22px; }
+p { text-align: justify; margin: 8px 0; }
+table.infos td { padding: 2px 8px 2px 0; }
+table.notes { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 10pt; }
+table.notes th { background: #DCE9F5; border: 1px solid #888; padding: 4px; text-align: left; }
+table.notes td { border: 1px solid #888; padding: 4px; }
+.num { text-align: right; }
+.fait { margin-top: 24px; }
+.signature { float: right; width: 45%; text-align: center; margin-top: 10px; }
+.signature img.cachet { width: 110px; margin-top: 10px; }
+.signature img.sign { width: 120px; }
+.pied { position: fixed; bottom: -8mm; left: 0; right: 0; text-align: center; font-size: 8pt; color: #555; border-top: 1px solid #ccc; padding-top: 3px; }
+</style></head><body>
+<table class="entete"><tr><td style="width:80px">{{logo_html}}</td><td class="entete-texte"><b>{{ecole_nom}}</b><br>{{entete}}</td></tr></table>
+<div class="pied">{{ecole_nom}} · {{ecole_adresse}} · Tél. {{ecole_telephone}} · Fax {{ecole_fax}} · {{ecole_site_web}}</div>
+<h1>CONVENTION DE STAGE</h1>
+<div class="ref">Réf. : {{reference}}</div>
+<p><b>Entre</b> l'{{ecole_nom}}, représentée par son Directeur, ci-après « l'Établissement »,</p>
+<p><b>Et</b> l'entreprise <b>{{entreprise}}</b>, {{adresse_entreprise}}, {{ville_entreprise}} (Tél. {{telephone_entreprise}}, {{email_entreprise}}), ci-après « l'Entreprise »,</p>
+<p><b>Concernant</b> l'étudiant(e) <b>{{nom}} {{prenom}}</b>, CIN {{cin}}, N° Apogée {{numero_apogee}}, inscrit(e) en {{annee_etudes}} du {{cycle}}, filière {{filiere}}.</p>
+<p><b>Article 1 — Objet.</b> La présente convention règle les rapports entre l'Établissement, l'Entreprise et l'étudiant(e) pour un stage de type <b>{{type_stage}}</b>.</p>
+<p><b>Article 2 — Thème.</b> {{theme}}</p>
+<p><b>Article 3 — Durée.</b> Du <b>{{date_debut}}</b> au <b>{{date_fin}}</b>.</p>
+<p><b>Article 4 — Encadrement.</b> Encadrant en entreprise : {{encadrant_entreprise}}. Encadrant pédagogique : {{encadrant_pedagogique}}.</p>
+<p><b>Article 5 — Engagements.</b> L'étudiant(e) se conforme au règlement intérieur de l'Entreprise et reste sous la responsabilité de l'Établissement pendant toute la durée du stage.</p>
+<p class="fait">Fait à Tétouan, le {{date_delivrance}}, en trois exemplaires.</p>
+<table style="width:100%; margin-top:20px; font-size:10pt; text-align:center; table-layout:fixed">
+<tr><td style="width:33%">L'Établissement<br>{{nom_service}}</td><td style="width:33%">L'Entreprise<br>(cachet et signature)</td><td style="width:33%">L'étudiant(e)</td></tr>
+<tr><td style="height:70px"></td><td></td><td></td></tr>
+</table>
+</body></html>
