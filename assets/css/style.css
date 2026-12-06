@@ -347,3 +347,23 @@ body {
     color: #dc3545;
     font-weight: 600;
 }
+
+/* ---------- Formulaire de demande (ESCO-7) ---------- */
+.formulaire-section {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--esco-marine);
+    margin: 1.75rem 0 1rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--esco-bordure);
+}
+.formulaire-sous-section {
+    font-size: .95rem;
+    font-weight: 700;
+    color: var(--esco-marine);
+    margin: .75rem 0 0;
+}
+.facultatif {
+    font-weight: 400;
+    color: var(--esco-gris);
+}
