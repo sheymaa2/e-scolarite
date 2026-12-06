@@ -118,7 +118,7 @@ class Modele
             'annee_etudes'         => $l['annee_etudes'],
             'diplome'              => $l['diplome'],
             'nom_service'          => $l['nom_service'],
-            'cachet_signature_html'=> $this->cachetSignature(),
+            'cachet_signature_html'=> $this->cachetSignature($l['statut'] === 'ACCEPTEE'),
         ];
 
         switch ($l['code_type_document']) {
@@ -197,10 +197,17 @@ class Modele
         return $m === null ? '' : number_format((float) $m, 2, ',', '') . ' / 20';
     }
 
-    /** Bloc signature : cachet de l'École et signature du responsable (RG-25) */
-    private function cachetSignature(): string
+    /**
+     * Bloc signature (RG-25) : le cachet de l'École et la signature du responsable
+     * ne sont apposés que sur une demande validée (statut ACCEPTEE).
+     * Avant la validation, le PDF sert seulement à la vérification par l'agent.
+     */
+    private function cachetSignature(bool $valide): string
     {
         $html = '<div class="signature"><p>' . e($this->signataire) . '</p>';
+        if (!$valide) {
+            return $html . '<p class="attente">Document en attente de validation</p></div>';
+        }
         if ($this->imageCachet) {
             $html .= '<img class="cachet" src="' . PdfGenerator::image($this->imageCachet) . '" alt="">';
         }
