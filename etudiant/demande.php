@@ -59,10 +59,11 @@ if (empty($_SESSION['csrf_demande'])) {
     $_SESSION['csrf_demande'] = bin2hex(random_bytes(32));
 }
 
-/** Texte saisi, sans espaces autour */
+/** Texte saisi, sans espaces autour ; un texte mal encodé (pas en UTF-8) est ignoré */
 function champ(string $nom): string
 {
-    return trim((string) ($_POST[$nom] ?? ''));
+    $texte = $_POST[$nom] ?? '';
+    return is_string($texte) && mb_check_encoding($texte, 'UTF-8') ? trim($texte) : '';
 }
 
 /** Vérifie une date AAAA-MM-JJ */
@@ -232,10 +233,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!$erreurs) {
-            // ESCO-9 : Lien::envoyer($etudiant, $donnees) — lien de confirmation par email (RG-04)
-            $_SESSION['succes_demande'] = 'Votre demande est prête. L’envoi de l’email de confirmation sera disponible prochainement.';
-            header('Location: ' . url('etudiant/demande.php'));   // évite un second envoi en rechargeant
-            exit;
+            // Lien de confirmation par email (RG-04) : la demande sera créée au clic sur ce lien
+            if (Lien::envoyer($etudiant, $donnees)) {
+                $_SESSION['succes_demande'] = 'Un email de confirmation vient d’être envoyé à '
+                    . $etudiant->emailInstitutionnel . '. Cliquez sur le lien qu’il contient dans les '
+                    . Parametre::get('DELAI_CONFIRMATION_HEURES', '24') . ' heures pour envoyer votre demande au service.';
+                header('Location: ' . url('etudiant/demande.php'));   // évite un second envoi en rechargeant
+                exit;
+            }
+            $echec = 'L’email de confirmation n’a pas pu être envoyé. Réessayez dans quelques minutes.';
         }
     }
 }
