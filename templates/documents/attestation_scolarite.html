@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><style>
+@page { margin: 18mm 18mm 16mm 18mm; }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 11pt; color: #111; line-height: 1.5; }
+.entete { width: 100%; border-bottom: 2px solid #0B1F5C; padding-bottom: 6px; margin-bottom: 18px; }
+.entete td { vertical-align: middle; }
+.logo { width: 70px; }
+.entete-texte { font-size: 9pt; color: #0B1F5C; text-align: center; }
+.entete-texte b { font-size: 10pt; }
+h1 { text-align: center; font-size: 17pt; color: #0B1F5C; letter-spacing: 1px; margin: 22px 0 6px; }
+.ref { text-align: center; font-size: 9pt; color: #555; margin-bottom: 22px; }
+p { text-align: justify; margin: 8px 0; }
+table.infos td { padding: 2px 8px 2px 0; }
+table.notes { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 10pt; }
+table.notes th { background: #DCE9F5; border: 1px solid #888; padding: 4px; text-align: left; }
+table.notes td { border: 1px solid #888; padding: 4px; }
+.num { text-align: right; }
+.fait { margin-top: 24px; }
+.signature { float: right; width: 45%; text-align: center; margin-top: 10px; }
+.signature img.cachet { width: 110px; }
+.signature img.sign { width: 120px; }
+.pied { position: fixed; bottom: -8mm; left: 0; right: 0; text-align: center; font-size: 8pt; color: #555; border-top: 1px solid #ccc; padding-top: 3px; }
+</style></head><body>
+<table class="entete"><tr><td style="width:80px">{{logo_html}}</td><td class="entete-texte"><b>{{ecole_nom}}</b><br>{{entete}}</td></tr></table>
+<div class="pied">{{ecole_nom}} · {{ecole_adresse}} · Tél. {{ecole_telephone}} · Fax {{ecole_fax}} · {{ecole_site_web}}</div>
+<h1>ATTESTATION DE SCOLARITÉ</h1>
+<div class="ref">Réf. : {{reference}}</div>
+<p>Le Directeur de l'{{ecole_nom}} atteste que l'étudiant(e) :</p>
+<table class="infos">
+<tr><td>Nom et prénom :</td><td><b>{{nom}} {{prenom}}</b></td></tr>
+<tr><td>Né(e) le :</td><td>{{date_naissance}} à {{lieu_naissance}}</td></tr>
+<tr><td>CIN :</td><td>{{cin}}</td></tr>
+<tr><td>CNE :</td><td>{{cne}}</td></tr>
+<tr><td>N° Apogée :</td><td>{{numero_apogee}}</td></tr>
+</table>
+<p>est régulièrement inscrit(e) en <b>{{annee_etudes}}</b> du {{cycle}}, filière <b>{{filiere}}</b>, au titre de l'année universitaire <b>{{annee_universitaire}}</b>.</p>
+<p>La présente attestation est délivrée à l'intéressé(e) pour servir et valoir ce que de droit.</p>
+<p class="fait">Fait à Tétouan, le {{date_delivrance}}</p>
+{{cachet_signature_html}}
+</body></html>
