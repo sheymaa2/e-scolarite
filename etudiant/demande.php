@@ -199,9 +199,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // ---------- 3. Vérification de l'identité et envoi du lien ----------
+        $etudiant = null;
         if (!$erreurs) {
-            // ESCO-8 : Etudiant::verifierIdentite, RG-07 et RG-08
-            // ESCO-9 : Lien::envoyer($etudiant, $donnees)
+            // RG-01 / RG-02 : les trois données ensemble, message neutre si elles ne correspondent pas
+            $etudiant = Etudiant::verifierIdentite($email, $apogee, $cin);
+            if ($etudiant === null) {
+                $echec = Etudiant::MESSAGE_IDENTITE;
+                $erreurs['identite'] = true;   // les trois champs passent en rouge, sans dire lequel est faux
+            }
+        }
+
+        if ($etudiant !== null) {
+            // RG-07 : une seule demande en attente par document
+            if ($etudiant->aUneDemandeEnAttente($type)) {
+                $erreurs['type_document'] = 'Vous avez déjà une demande en attente pour ce document. '
+                                          . 'Vous pourrez en faire une nouvelle quand elle aura été traitée.';
+            }
+
+            // RG-08 : relevé de notes et attestation de réussite seulement si des résultats sont publiés
+            if ($type === 'ATTESTATION_REUSSITE' && !$etudiant->aDesResultats($donnees['annee_universitaire'])) {
+                $erreurs['annee_reussite'] = 'Aucun résultat n’est publié pour l’année '
+                                           . $donnees['annee_universitaire'] . '.';
+            }
+            if ($type === 'RELEVE_NOTES') {
+                $manquants = $etudiant->semestresSansResultat($donnees['annee_universitaire'], $donnees['semestres']);
+                if ($manquants) {
+                    $erreurs['semestres'] = 'Aucun résultat n’est publié pour '
+                        . (count($manquants) > 1 ? 'les semestres ' : 'le semestre ')
+                        . implode(' et ', $manquants) . ' de l’année ' . $donnees['annee_universitaire'] . '.';
+                }
+            }
+        }
+
+        if (!$erreurs) {
+            // ESCO-9 : Lien::envoyer($etudiant, $donnees) — lien de confirmation par email (RG-04)
             $_SESSION['succes_demande'] = 'Votre demande est prête. L’envoi de l’email de confirmation sera disponible prochainement.';
             header('Location: ' . url('etudiant/demande.php'));   // évite un second envoi en rechargeant
             exit;
@@ -212,7 +243,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $typeChoisi = $valeurs['type_document'] ?? '';
 
 /** Classe Bootstrap d'un champ en erreur */
-$invalide = fn(string $nom): string => isset($erreurs[$nom]) ? ' is-invalid' : '';
+$invalide = fn(string $nom): string =>
+    isset($erreurs[$nom]) || (isset($erreurs['identite']) && in_array($nom, ['email', 'numero_apogee', 'cin'], true))
+        ? ' is-invalid' : '';
 
 /** Message d'erreur sous un champ */
 $erreur = function (string $nom) use ($erreurs): string {
