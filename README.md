@@ -15,6 +15,7 @@ PHP 8 (sans framework) · MySQL · Bootstrap 5 · Dompdf (PDF) · PHPMailer + Ma
 ## Installation (une seule fois)
 
 1. Installer **XAMPP**, démarrer **Apache** et **MySQL**.
+   Activer l'extension GD (nécessaire aux PDF) : XAMPP → Apache → Config → PHP (php.ini), enlever le `;` devant `extension=gd`, enregistrer, puis Stop/Start Apache.
 2. Cloner le dépôt dans le dossier de XAMPP :
    ```
    cd C:/xampp/htdocs
