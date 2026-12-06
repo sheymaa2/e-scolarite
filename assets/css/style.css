@@ -367,3 +367,26 @@ body {
     font-weight: 400;
     color: var(--esco-gris);
 }
+
+/* ---------- Confirmation de la demande : numéro de suivi (ESCO-9) ---------- */
+.numero-suivi {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    background: var(--esco-doux);
+    border: 1px solid var(--esco-bordure);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+}
+.numero-suivi-libelle {
+    font-size: .85rem;
+    color: var(--esco-gris);
+}
+.numero-suivi-valeur {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--esco-marine);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
