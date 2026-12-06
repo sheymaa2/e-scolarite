@@ -347,3 +347,46 @@ body {
     color: #dc3545;
     font-weight: 600;
 }
+
+/* ---------- Formulaire de demande (ESCO-7) ---------- */
+.formulaire-section {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--esco-marine);
+    margin: 1.75rem 0 1rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--esco-bordure);
+}
+.formulaire-sous-section {
+    font-size: .95rem;
+    font-weight: 700;
+    color: var(--esco-marine);
+    margin: .75rem 0 0;
+}
+.facultatif {
+    font-weight: 400;
+    color: var(--esco-gris);
+}
+
+/* ---------- Confirmation de la demande : numéro de suivi (ESCO-9) ---------- */
+.numero-suivi {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    background: var(--esco-doux);
+    border: 1px solid var(--esco-bordure);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+}
+.numero-suivi-libelle {
+    font-size: .85rem;
+    color: var(--esco-gris);
+}
+.numero-suivi-valeur {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--esco-marine);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
