@@ -100,7 +100,7 @@ class Modele
             'ecole_nom'            => $p['ECOLE_NOM'] ?? '',
             'ecole_adresse'        => $p['ECOLE_ADRESSE'] ?? '',
             'ecole_telephone'      => $p['ECOLE_TELEPHONE'] ?? '',
-            'ecole_fax'            => $p['ECOLE_FAX'] ?? '',
+            'ecole_email'          => $p['ECOLE_EMAIL'] ?? '',
             'ecole_site_web'       => $p['ECOLE_SITE_WEB'] ?? '',
             'nom_directeur'        => $p['NOM_DIRECTEUR'] ?? '',
             'signataire'           => $this->signataire,
@@ -204,7 +204,9 @@ class Modele
      */
     private function cachetSignature(bool $valide): string
     {
-        $html = '<div class="signature"><p>' . e($this->signataire) . '</p>';
+        $directeur = Parametre::get('NOM_DIRECTEUR', '');
+        $html = '<div class="signature"><p>' . e($this->signataire)
+              . ($directeur !== '' ? '<br><b>' . e($directeur) . '</b>' : '') . '</p>';
         if (!$valide) {
             return $html . '<p class="attente">Document en attente de validation</p></div>';
         }
