@@ -159,6 +159,24 @@ abstract class Demande
     }
 
     /**
+     * Chemin absolu du PDF de la demande, prêt à être téléchargé (ESCO-15 — étape 10).
+     * Si le PDF n'existe pas encore (ou plus), il est produit à la demande.
+     *
+     * @return string|null null si le PDF ne peut pas être produit
+     */
+    public function fichierPdf(): ?string
+    {
+        $chemin = $this->cheminPdf !== null ? __DIR__ . '/../' . $this->cheminPdf : null;
+        if ($chemin === null || !is_file($chemin)) {
+            if ($this->genererDocument() === null) {
+                return null;
+            }
+            $chemin = __DIR__ . '/../' . $this->cheminPdf;
+        }
+        return is_file($chemin) ? $chemin : null;
+    }
+
+    /**
      * Historique des demandes TRAITÉES (acceptées ou refusées), avec filtres (ESCO-18 — étape 15).
      * Les plus récemment traitées d'abord.
      *
@@ -244,7 +262,7 @@ abstract class Demande
      * @param string|null $codeService service de l'agent connecté : il ne voit que ses documents
      *                                 (RG-16) ; null pour l'administrateur (tous les services)
      * @return array lignes : numero_suivi, date_depot, relancee, code_type_document, type_document,
-     *               service, numero_apogee, etudiant, jours_ouvrables, en_retard
+     *               service, numero_apogee, etudiant, reclamation_ouverte, jours_ouvrables, en_retard
      */
     public static function enAttente(?string $codeService): array
     {
@@ -258,7 +276,9 @@ abstract class Demande
         $requete = Database::getConnexion()->prepare(
             "SELECT d.numero_suivi, d.date_depot, d.relancee, d.code_type_document,
                     t.libelle AS type_document, s.nom AS service,
-                    e.numero_apogee, CONCAT(e.nom, ' ', e.prenom) AS etudiant
+                    e.numero_apogee, CONCAT(e.prenom, ' ', e.nom) AS etudiant,
+                    EXISTS (SELECT 1 FROM reclamation r
+                            WHERE r.numero_suivi = d.numero_suivi AND r.statut = 'OUVERTE') AS reclamation_ouverte
              FROM demande d
              JOIN etudiant e ON e.numero_apogee = d.numero_apogee
              JOIN type_document t ON t.code = d.code_type_document
@@ -270,7 +290,8 @@ abstract class Demande
 
         $delai = self::delaiRetard();
         return array_map(function (array $l) use ($delai): array {
-            $l['relancee']        = (bool) $l['relancee'];
+            $l['relancee']            = (bool) $l['relancee'];
+            $l['reclamation_ouverte'] = (bool) $l['reclamation_ouverte'];
             $l['jours_ouvrables'] = self::joursOuvrables($l['date_depot']);
             $l['en_retard']       = $l['jours_ouvrables'] > $delai;
             return $l;
