@@ -1,14 +1,16 @@
 <?php
 /**
- * Demandes en attente du service (ESCO-14 — étape 9 de la spécification ; maquette 4a ; tests T6 et T12).
+ * Demandes en attente du service (ESCO-14 — étape 9 ; maquettes 4a et 4e ; tests T6 et T12).
  *
- * Les demandes EN_ATTENTE regroupées par type de document, avec un compteur par onglet.
- * Un agent ne voit que les documents de son service (RG-16) ; l'administrateur voit tout, en lecture.
- * Tri : les demandes relancées d'abord, puis de la plus ancienne à la plus récente.
- * Une demande qui attend depuis plus de 5 jours ouvrables porte « En retard », en rouge et en
- * toutes lettres (RG-12).
+ * Un onglet par type de document avec le nombre de demandes en attente. Un agent ne voit que les
+ * documents de son service (RG-16) ; l'administrateur voit tous les types, en lecture seule.
+ * Tri : de la plus ancienne à la plus récente ; une demande relancée par l'administrateur passe en
+ * tête avec la mention « Relancée ». « En retard » s'affiche en rouge, toujours avec le texte,
+ * après 5 jours ouvrables d'attente (RG-12).
  *
- * Les boutons Télécharger, Valider et Refuser arrivent avec ESCO-15 (page admin/demande.php).
+ * « Voir » ouvre le détail (admin/demande.php) : c'est là que se trouvent Valider et Refuser,
+ * pour que l'agent relise le PDF avant de décider. Après une décision, l'agent revient ici avec
+ * un message vert (maquette 4e).
  */
 require_once __DIR__ . '/../config/init.php';
 
@@ -30,47 +32,28 @@ foreach (array_keys(Demande::CLASSES) as $code) {
 
 $toutes = Demande::enAttente($moi['service']);
 
-// Compteur de chaque onglet (indépendant de la recherche)
+// Nombre de demandes en attente de chaque onglet
 $compteurs = array_fill_keys(array_keys($types), 0);
 foreach ($toutes as $l) {
     $compteurs[$l['code_type_document']]++;
 }
 
-// Onglet choisi : un seul type (service des stages) = pas d'onglet « Tous »
-$lire = fn(string $nom): string => is_string($_GET[$nom] ?? null) ? trim($_GET[$nom]) : '';
-$avecTous = count($types) > 1;
-$onglet   = $lire('type');
+// Onglet choisi dans l'adresse ; par défaut le premier
+$onglet = is_string($_GET['type'] ?? null) ? trim($_GET['type']) : '';
 if (!isset($types[$onglet])) {
-    $onglet = $avecTous ? '' : (string) array_key_first($types);
+    $onglet = (string) array_key_first($types);
 }
-$recherche = mb_substr($lire('q'), 0, 100);
+$lignes = array_values(array_filter($toutes, fn(array $l): bool => $l['code_type_document'] === $onglet));
 
-$lignes = array_values(array_filter($toutes, function (array $l) use ($onglet, $recherche): bool {
-    if ($onglet !== '' && $l['code_type_document'] !== $onglet) {
-        return false;
-    }
-    return $recherche === ''
-        || mb_stripos($l['etudiant'], $recherche) !== false
-        || str_contains((string) $l['numero_apogee'], $recherche);
-}));
+// Message après une décision (maquette 4e)
+$message = $_SESSION['message_decision'] ?? null;
+unset($_SESSION['message_decision']);
 
-$pageDetail = file_exists(__DIR__ . '/demande.php');   // page ESCO-15, pas encore créée
-
-/** « Déposée il y a 2 h », « il y a 3 jours »… pour une demande qui n'est pas en retard */
-$depuis = function (string $date): string {
-    $secondes = max(0, time() - strtotime($date));
-    if ($secondes < 3600) {
-        return 'Déposée il y a ' . max(1, intdiv($secondes, 60)) . ' min';
-    }
-    if ($secondes < 86400) {
-        return 'Déposée il y a ' . intdiv($secondes, 3600) . ' h';
-    }
-    $jours = intdiv($secondes, 86400);
-    return 'Déposée il y a ' . $jours . ' jour' . ($jours > 1 ? 's' : '');
+/** Ancienneté d'une demande qui n'est pas en retard */
+$ancienneteRecente = function (string $dateDepot): string {
+    $jours = (int) (new DateTime('today'))->diff(new DateTime(substr($dateDepot, 0, 10)))->days;
+    return $jours === 0 ? 'Aujourd\'hui' : ($jours === 1 ? 'Hier' : 'Il y a ' . $jours . ' jours');
 };
-
-$adresseOnglet = fn(string $code): string => url('admin/demandes.php')
-    . '?' . http_build_query(array_filter(['type' => $code, 'q' => $recherche], fn($v) => $v !== ''));
 
 $titre  = 'Demandes';
 $espace = 'admin';
@@ -85,34 +68,32 @@ require __DIR__ . '/../templates/header.php';
     </p>
 </div>
 
-<div class="carte">
-    <ul class="nav nav-tabs mb-3">
-        <?php if ($avecTous): ?>
-            <li class="nav-item">
-                <a class="nav-link<?= $onglet === '' ? ' active' : '' ?>" href="<?= e($adresseOnglet('')) ?>">
-                    Tous <span class="badge rounded-pill text-bg-light"><?= count($toutes) ?></span>
-                </a>
-            </li>
+<?php if ($message): ?>
+    <div class="alert alert-<?= e($message[0]) ?> d-flex align-items-center gap-2" role="alert">
+        <?php if ($message[0] === 'success'): ?>
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         <?php endif; ?>
+        <span><?= e($message[1]) ?></span>
+    </div>
+<?php endif; ?>
+
+<div class="carte">
+    <ul class="nav nav-underline gap-3 border-bottom mb-3">
         <?php foreach ($types as $code => $libelle): ?>
+            <?php $actif = $onglet === $code; ?>
             <li class="nav-item">
-                <a class="nav-link<?= $onglet === $code ? ' active' : '' ?>" href="<?= e($adresseOnglet($code)) ?>">
-                    <?= e($libelle) ?> <span class="badge rounded-pill text-bg-light"><?= $compteurs[$code] ?></span>
+                <a class="nav-link<?= $actif ? ' active' : '' ?>" href="<?= e(url('admin/demandes.php') . '?type=' . urlencode($code)) ?>">
+                    <?= e($libelle) ?>
+                    <span class="badge rounded-pill <?= $actif ? 'text-bg-primary' : 'text-bg-light' ?>"><?= $compteurs[$code] ?></span>
                 </a>
             </li>
         <?php endforeach; ?>
     </ul>
 
-    <form class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" method="get"
-          action="<?= url('admin/demandes.php') ?>">
-        <?php if ($onglet !== ''): ?><input type="hidden" name="type" value="<?= e($onglet) ?>"><?php endif; ?>
-        <div class="d-flex gap-2 flex-grow-1" style="max-width: 420px;">
-            <input type="search" class="form-control" name="q" value="<?= e($recherche) ?>"
-                   placeholder="Rechercher par nom ou N° Apogée" maxlength="100" aria-label="Rechercher">
-            <button type="submit" class="btn btn-primary">Rechercher</button>
-        </div>
-        <span class="small text-secondary">Tri : demandes relancées d'abord, puis des plus anciennes aux plus récentes</span>
-    </form>
+    <p class="small text-secondary d-flex align-items-center gap-2 mb-3">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        De la plus ancienne à la plus récente
+    </p>
 
     <div class="table-responsive">
         <table class="table align-middle mb-0">
@@ -121,35 +102,38 @@ require __DIR__ . '/../templates/header.php';
                     <th>N° de suivi</th>
                     <th>Étudiant</th>
                     <th>N° Apogée</th>
-                    <th>Document</th>
-                    <?php if ($moi['service'] === null): ?><th>Service</th><?php endif; ?>
                     <th>Date de dépôt</th>
                     <th>Ancienneté</th>
-                    <?php if ($pageDetail): ?><th>Actions</th><?php endif; ?>
+                    <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
             <?php if (!$lignes): ?>
                 <tr>
-                    <td colspan="8" class="text-secondary">
-                        <?= $recherche !== '' ? 'Aucune demande en attente ne correspond à cette recherche.'
-                                              : 'Aucune demande en attente pour le moment.' ?>
+                    <td colspan="6" class="text-center text-secondary py-5">
+                        <svg class="icone mb-2" style="width: 28px; height: 28px;" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                        <div>Aucune demande de <?= e(mb_strtolower($types[$onglet] ?? 'document')) ?> en attente.</div>
                     </td>
                 </tr>
             <?php endif; ?>
             <?php foreach ($lignes as $l): ?>
+                <?php $detail = url('admin/demande.php') . '?numero=' . urlencode($l['numero_suivi']); ?>
                 <tr>
-                    <td class="text-nowrap fw-semibold">
-                        <?= e($l['numero_suivi']) ?>
-                        <?php if ($l['relancee']): ?>
-                            <div><span class="badge text-bg-warning">Relancée</span></div>
+                    <td class="text-nowrap">
+                        <div class="fw-semibold"><?= e($l['numero_suivi']) ?></div>
+                        <?php if ($l['relancee'] || $l['reclamation_ouverte']): ?>
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                <?php if ($l['relancee']): ?><span class="badge bg-warning-subtle text-warning-emphasis">Relancée</span><?php endif; ?>
+                                <?php if ($l['reclamation_ouverte']): ?><span class="badge bg-primary-subtle text-primary-emphasis">Réclamation ouverte</span><?php endif; ?>
+                            </div>
                         <?php endif; ?>
                     </td>
                     <td><?= e($l['etudiant']) ?></td>
                     <td><?= e((string) $l['numero_apogee']) ?></td>
-                    <td><?= e($l['type_document']) ?></td>
-                    <?php if ($moi['service'] === null): ?><td class="small"><?= e($l['service']) ?></td><?php endif; ?>
-                    <td class="text-nowrap"><?= e(date('d/m/Y', strtotime($l['date_depot']))) ?></td>
+                    <td class="text-nowrap">
+                        <?= e(date('d/m/Y', strtotime($l['date_depot']))) ?>
+                        <div class="small text-secondary">à <?= e(date('H:i', strtotime($l['date_depot']))) ?></div>
+                    </td>
                     <td>
                         <?php if ($l['en_retard']): ?>
                             <span class="en-retard">En retard</span>
@@ -157,15 +141,20 @@ require __DIR__ . '/../templates/header.php';
                                 <?= $l['jours_ouvrables'] ?> jour<?= $l['jours_ouvrables'] > 1 ? 's' : '' ?> ouvrable<?= $l['jours_ouvrables'] > 1 ? 's' : '' ?>
                             </div>
                         <?php else: ?>
-                            <span class="small text-secondary"><?= e($depuis($l['date_depot'])) ?></span>
+                            <span class="text-secondary"><?= e($ancienneteRecente($l['date_depot'])) ?></span>
                         <?php endif; ?>
                     </td>
-                    <?php if ($pageDetail): ?>
-                        <td>
-                            <a class="btn btn-contour btn-sm"
-                               href="<?= url('admin/demande.php') ?>?numero=<?= urlencode($l['numero_suivi']) ?>">Voir</a>
-                        </td>
-                    <?php endif; ?>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" href="<?= e($detail) ?>">
+                            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            Voir
+                        </a>
+                        <a class="btn btn-contour btn-sm"
+                           href="<?= url('admin/telecharger.php') ?>?numero=<?= urlencode($l['numero_suivi']) ?>" target="_blank" rel="noopener">
+                            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Télécharger le PDF
+                        </a>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
