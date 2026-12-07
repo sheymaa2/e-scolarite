@@ -10,108 +10,27 @@
  *   2. demandes en retard et réclamations ouvertes ;
  *   3. répartition par type de document et par service.
  * Un clic sur un indicateur ouvre la liste correspondante. Lecture seule.
+ * L'administrateur peut exporter ces chiffres en CSV (ESCO-22, admin/export.php).
  */
 require_once __DIR__ . '/../config/init.php';
 
 $moi     = Personnel::exigerConnexion();   // agents et administrateur
 $service = $moi['service'];                // null pour l'administrateur = tous les services
-$estAdmin = $moi['profil'] === Personnel::PROFIL_ADMIN;
+$estAdministrateur = $moi['profil'] === Personnel::PROFIL_ADMIN;
 
-$bd = Database::getConnexion();
-
-/** Exécute une requête avec le filtre du service de l'agent (aucun filtre pour l'administrateur) */
-$lire = function (string $sql) use ($bd, $service): array {
-    $requete = $bd->prepare($sql);
-    $requete->execute([$service, $service]);
-    return $requete->fetchAll();
-};
-$filtreService = '(? IS NULL OR t.code_service = ?)';
-
-// ---------- Nombre de demandes par type de document et par statut ----------
-$types = $lire(
-    "SELECT t.code, t.libelle, t.code_service, s.nom AS service,
-            SUM(d.statut = 'ACCEPTEE')   AS acceptees,
-            SUM(d.statut = 'REFUSEE')    AS refusees,
-            SUM(d.statut = 'EN_ATTENTE') AS en_attente,
-            COUNT(d.numero_suivi)        AS total
-     FROM type_document t
-     JOIN service s ON s.code = t.code_service
-     LEFT JOIN demande d ON d.code_type_document = t.code
-     WHERE $filtreService
-     GROUP BY t.code, t.libelle, t.code_service, s.nom
-     ORDER BY t.code_service, t.libelle"
-);
-
-$totaux = ['acceptees' => 0, 'refusees' => 0, 'en_attente' => 0, 'total' => 0];
-$services = [];   // code du service => nom, documents et chiffres
-foreach ($types as $t) {
-    $code = $t['code_service'];
-    $services[$code] ??= ['nom' => $t['service'], 'documents' => [], 'en_retard' => 0, 'reclamations' => 0]
-                        + array_fill_keys(array_keys($totaux), 0);
-    $services[$code]['documents'][] = $t['libelle'];
-    foreach (array_keys($totaux) as $cle) {
-        $totaux[$cle]          += (int) $t[$cle];
-        $services[$code][$cle] += (int) $t[$cle];
-    }
-}
+// Tous les chiffres viennent de Statistiques : l'export CSV (ESCO-22) donne exactement les mêmes
+[
+    'totaux'       => $totaux,
+    'types'        => $types,
+    'services'     => $services,
+    'enRetard'     => $enRetard,
+    'reclamations' => $reclamations,
+    'delaiRetard'  => $delaiRetard,
+] = Statistiques::calculer($service);
 
 // Les barres sont à l'échelle du plus gros document / service : on compare les volumes d'un coup d'œil
-$maxType    = max([1, ...array_map('intval', array_column($types, 'total'))]);
-$maxService = max([1, ...array_map('intval', array_column($services, 'total'))]);
-
-// ---------- Demandes en retard (RG-12 : plus de DELAI_RETARD_JOURS jours ouvrables) ----------
-$delaiRetard = (int) Parametre::get('DELAI_RETARD_JOURS', '5');
-$feries      = array_filter(array_map('trim', explode(',', (string) Parametre::get('JOURS_FERIES', ''))));
-
-/** Jours ouvrables écoulés depuis le dépôt (même calcul que Administrateur::estEnRetard) */
-$joursOuvrables = function (string $dateDepot) use ($feries): int {
-    $jour = new DateTime(substr($dateDepot, 0, 10));
-    $aujourdhui = new DateTime('today');
-    $jours = 0;
-    while ($jour < $aujourdhui) {
-        $jour->modify('+1 day');
-        if ((int) $jour->format('N') <= 5 && !in_array($jour->format('Y-m-d'), $feries, true)) {
-            $jours++;
-        }
-    }
-    return $jours;
-};
-
-$enAttente = $lire(
-    "SELECT d.numero_suivi, d.date_depot, d.relancee, t.libelle AS type_document, t.code_service,
-            s.nom AS service, CONCAT(e.prenom, ' ', e.nom) AS etudiant,
-            EXISTS (SELECT 1 FROM reclamation r
-                    WHERE r.numero_suivi = d.numero_suivi AND r.statut = 'OUVERTE') AS reclamation_ouverte
-     FROM demande d
-     JOIN type_document t ON t.code = d.code_type_document
-     JOIN service s ON s.code = t.code_service
-     JOIN etudiant e ON e.numero_apogee = d.numero_apogee
-     WHERE d.statut = 'EN_ATTENTE' AND $filtreService
-     ORDER BY d.date_depot"
-);
-$enRetard = [];
-foreach ($enAttente as $d) {
-    $d['jours'] = $joursOuvrables($d['date_depot']);
-    if ($d['jours'] > $delaiRetard) {
-        $enRetard[] = $d;
-        $services[$d['code_service']]['en_retard']++;
-    }
-}
-
-// ---------- Réclamations ouvertes ----------
-$reclamations = $lire(
-    "SELECT r.numero, r.numero_suivi, r.objet, r.date_depot, t.libelle AS type_document, t.code_service,
-            CONCAT(e.prenom, ' ', e.nom) AS etudiant
-     FROM reclamation r
-     JOIN demande d ON d.numero_suivi = r.numero_suivi
-     JOIN type_document t ON t.code = d.code_type_document
-     JOIN etudiant e ON e.numero_apogee = d.numero_apogee
-     WHERE r.statut = 'OUVERTE' AND $filtreService
-     ORDER BY r.date_depot DESC"
-);
-foreach ($reclamations as $r) {
-    $services[$r['code_service']]['reclamations']++;
-}
+$maxType    = max([1, ...array_column($types, 'total')]);
+$maxService = max([1, ...array_column($services, 'total')]);
 
 // ---------- Listes ouvertes par un clic ----------
 // Les listes « en retard » et « réclamations » de l'administrateur sont sur la page Relances ;
@@ -120,8 +39,8 @@ $listes = [
     'acceptees'    => url('admin/historique.php') . '?statut=ACCEPTEE',
     'refusees'     => url('admin/historique.php') . '?statut=REFUSEE',
     'en_attente'   => url('admin/demandes.php'),
-    'en_retard'    => url($estAdmin ? 'admin/relances.php' : 'admin/demandes.php'),
-    'reclamations' => url($estAdmin ? 'admin/relances.php' : 'admin/reclamations.php'),
+    'en_retard'    => url($estAdministrateur ? 'admin/relances.php' : 'admin/demandes.php'),
+    'reclamations' => url($estAdministrateur ? 'admin/relances.php' : 'admin/reclamations.php'),
 ];
 
 /** Part d'un nombre dans le total, en pourcentage arrondi */
@@ -160,7 +79,12 @@ require __DIR__ . '/../templates/header.php';
             · <?= $pluriel($totaux['total'], 'demande') ?> au total.
         </p>
     </div>
-    <span class="situation">Situation au <?= date('d/m/Y à H:i') ?></span>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="situation">Situation au <?= date('d/m/Y à H:i') ?></span>
+        <?php if ($estAdministrateur): ?>
+            <a class="btn btn-contour" href="<?= url('admin/export.php') ?>">Exporter (CSV)</a>
+        <?php endif; ?>
+    </div>
 </div>
 
 <!-- 1. Les trois chiffres -->
