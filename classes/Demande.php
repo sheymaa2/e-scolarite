@@ -16,7 +16,7 @@
  *   $demande->numeroSuivi; $demande->statut; $demande->cheminPdf;
  *
  * Les autres opérations du diagramme sont ajoutées par les tickets concernés
- * (estEnRetard : ESCO-14 ; peutReclamer : ESCO-12).
+ * (estEnRetard : ESCO-14, fait ; peutReclamer : ESCO-12).
  */
 abstract class Demande
 {
@@ -234,6 +234,79 @@ abstract class Demande
         $requete->execute();
 
         return ['lignes' => $requete->fetchAll(), 'total' => $total];
+    }
+
+    /**
+     * Demandes EN ATTENTE à traiter (ESCO-14 — étape 9, RG-12, RG-16).
+     * Les demandes relancées par l'administrateur (ESCO-20) viennent en tête, puis les plus
+     * anciennes d'abord. Chaque ligne contient en plus : jours_ouvrables et en_retard.
+     *
+     * @param string|null $codeService service de l'agent connecté : il ne voit que ses documents
+     *                                 (RG-16) ; null pour l'administrateur (tous les services)
+     * @return array lignes : numero_suivi, date_depot, relancee, code_type_document, type_document,
+     *               service, numero_apogee, etudiant, jours_ouvrables, en_retard
+     */
+    public static function enAttente(?string $codeService): array
+    {
+        $conditions = ["d.statut = 'EN_ATTENTE'"];
+        $parametres = [];
+        if ($codeService !== null) {
+            $conditions[] = 't.code_service = ?';
+            $parametres[] = $codeService;
+        }
+
+        $requete = Database::getConnexion()->prepare(
+            "SELECT d.numero_suivi, d.date_depot, d.relancee, d.code_type_document,
+                    t.libelle AS type_document, s.nom AS service,
+                    e.numero_apogee, CONCAT(e.nom, ' ', e.prenom) AS etudiant
+             FROM demande d
+             JOIN etudiant e ON e.numero_apogee = d.numero_apogee
+             JOIN type_document t ON t.code = d.code_type_document
+             JOIN service s ON s.code = t.code_service
+             WHERE " . implode(' AND ', $conditions) . "
+             ORDER BY d.relancee DESC, d.date_depot ASC, d.numero_suivi"
+        );
+        $requete->execute($parametres);
+
+        $delai = self::delaiRetard();
+        return array_map(function (array $l) use ($delai): array {
+            $l['relancee']        = (bool) $l['relancee'];
+            $l['jours_ouvrables'] = self::joursOuvrables($l['date_depot']);
+            $l['en_retard']       = $l['jours_ouvrables'] > $delai;
+            return $l;
+        }, $requete->fetchAll());
+    }
+
+    /** RG-12 : une demande est en retard quand elle attend depuis plus de DELAI_RETARD_JOURS jours ouvrables */
+    public static function estEnRetard(string $dateDepot): bool
+    {
+        return self::joursOuvrables($dateDepot) > self::delaiRetard();
+    }
+
+    /**
+     * Nombre de jours ouvrables écoulés depuis le dépôt : samedis, dimanches et JOURS_FERIES
+     * (table parametre) exclus ; le jour du dépôt n'est pas compté.
+     */
+    public static function joursOuvrables(string $dateDepot): int
+    {
+        $feries = array_filter(array_map('trim', explode(',', (string) Parametre::get('JOURS_FERIES', ''))));
+
+        $jour       = new DateTime(substr($dateDepot, 0, 10));
+        $aujourdhui = new DateTime('today');
+        $nombre     = 0;
+        while ($jour < $aujourdhui) {
+            $jour->modify('+1 day');
+            if ((int) $jour->format('N') <= 5 && !in_array($jour->format('Y-m-d'), $feries, true)) {
+                $nombre++;
+            }
+        }
+        return $nombre;
+    }
+
+    /** Délai de retard en jours ouvrables (paramètre DELAI_RETARD_JOURS, 5 par défaut) */
+    private static function delaiRetard(): int
+    {
+        return (int) Parametre::get('DELAI_RETARD_JOURS', '5');
     }
 
     /** Libellé du document demandé (ex. « Relevé de notes ») */
