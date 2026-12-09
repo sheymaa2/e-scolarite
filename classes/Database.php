@@ -25,6 +25,9 @@ class Database
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                     PDO::ATTR_EMULATE_PREPARES   => false,
                 ]);
+                // MySQL prend le même fuseau horaire que PHP (Africa/Casablanca, défini dans init.php) :
+                // NOW() et date() donnent la même heure (dépôt, décision, journal, liens).
+                self::$connexion->exec("SET time_zone = '" . date('P') . "'");
             } catch (PDOException $erreur) {
                 http_response_code(500);
                 exit(DEBUG
