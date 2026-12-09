@@ -390,3 +390,226 @@ body {
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
+
+/* ---------- Dashboard (ESCO-17, maquette 3) ---------- */
+.situation {
+    display: inline-flex;
+    align-items: center;
+    background: #fff;
+    border: 1px solid var(--esco-bordure);
+    border-radius: 999px;
+    padding: .45rem 1rem;
+    font-size: .88rem;
+    font-weight: 500;
+    color: var(--esco-gris);
+}
+.carte-entete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    margin-bottom: 1.1rem;
+}
+.carte-entete h2 {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--esco-marine);
+}
+.lien-liste {
+    font-size: .9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--esco-bleu);
+}
+
+/* Les trois chiffres : toute la carte est cliquable */
+.c-acceptee { --couleur: #198754; }
+.c-refusee  { --couleur: #dc3545; }
+.c-attente  { --couleur: #fd7e14; }
+.chiffre {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color .15s, box-shadow .15s;
+}
+.chiffre::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 5px;
+    background: var(--couleur);
+}
+.chiffre:hover,
+.chiffre:focus-visible {
+    border-color: var(--couleur);
+    box-shadow: 0 6px 18px rgba(15, 30, 90, .08);
+}
+.chiffre .badge.statut {
+    font-size: .8rem;
+    padding: .4em .7em;
+    border-radius: 7px;
+}
+.chiffre-valeur {
+    margin-top: .9rem;
+    font-size: 2.9rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--esco-marine);
+}
+.chiffre-part {
+    margin: .45rem 0 1rem;
+    font-size: .92rem;
+    color: var(--esco-gris);
+}
+.jauge {
+    display: block;
+    width: 100%;
+    height: 6px;
+    margin-bottom: 1.1rem;
+    border-radius: 99px;
+    overflow: hidden;
+    background: var(--esco-pastille);
+}
+.jauge span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--couleur);
+}
+.texte-retard { color: #dc3545; font-weight: 600; }
+.texte-reclamation { color: #0d6efd; font-weight: 600; }
+
+/* Compteurs à côté des titres */
+.compteur {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 .5rem;
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 700;
+    color: #fff;
+}
+.compteur-rouge { background: #dc3545; }
+.compteur-bleu  { background: #0d6efd; }
+
+/* Listes : demandes en retard, réclamations ouvertes */
+.liste {
+    border: 1px solid var(--esco-bordure);
+    border-radius: 14px;
+    overflow: hidden;
+}
+.ligne {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: .95rem 1.15rem;
+    border-top: 1px solid var(--esco-bordure);
+}
+.ligne:first-child { border-top: 0; }
+.ligne-principal { flex: 1; min-width: 0; }
+.ligne-numero { font-size: .95rem; font-weight: 700; color: var(--esco-marine); }
+.ligne-detail { font-size: .88rem; color: var(--esco-gris); }
+.ligne-objet { margin: .1rem 0; font-size: .93rem; font-weight: 600; color: var(--esco-marine); }
+.ligne-droite { text-align: right; white-space: nowrap; }
+.ligne-droite .petit { font-size: .82rem; color: var(--esco-gris); }
+.mention {
+    display: inline-block;
+    margin: .35rem .3rem 0 0;
+    padding: .12rem .45rem;
+    border-radius: 6px;
+    font-size: .75rem;
+    font-weight: 600;
+    color: #0d6efd;
+    background: #e8f0ff;
+}
+.mention-relancee { color: #9a5a00; background: #fff3cd; }
+
+/* Répartition par type et par service */
+.legende { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; font-size: .84rem; color: var(--esco-gris); }
+.legende span { display: inline-flex; align-items: center; gap: .4rem; }
+.legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.tableau { width: 100%; border-collapse: separate; border-spacing: 0; }
+.tableau th {
+    padding: .75rem 1rem;
+    font-size: .82rem;
+    font-weight: 700;
+    color: var(--esco-marine);
+    background: var(--esco-fond);
+    border-bottom: 1px solid var(--esco-bordure);
+}
+.tableau td {
+    padding: .9rem 1rem;
+    font-size: .93rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--esco-bordure);
+}
+.tableau tbody tr:last-child td { border-bottom: 0; }
+.tableau .nb { width: 70px; text-align: center; font-weight: 600; }
+.tableau .total { width: 70px; text-align: center; font-weight: 800; color: var(--esco-marine); }
+.tableau tfoot td {
+    font-weight: 700;
+    color: var(--esco-marine);
+    background: var(--esco-fond);
+    border-top: 1px solid var(--esco-bordure);
+    border-bottom: 0;
+}
+.doc-nom { font-weight: 600; color: var(--esco-marine); }
+.doc-service { font-size: .8rem; color: var(--esco-gris); }
+.barre {
+    display: flex;
+    height: 8px;
+    margin-top: .45rem;
+    border-radius: 99px;
+    overflow: hidden;
+    background: var(--esco-pastille);
+}
+.barre span { display: block; height: 100%; }
+.barre-large { height: 10px; margin-top: .8rem; }
+.v { background: #198754; }
+.r { background: #dc3545; }
+.o { background: #fd7e14; }
+.txt-v { color: #198754; }
+.txt-r { color: #dc3545; }
+.txt-o { color: #fd7e14; }
+.bloc-service {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--esco-bordure);
+    border-radius: 14px;
+}
+.service-nom { font-weight: 700; color: var(--esco-marine); }
+.service-total { font-size: 1.6rem; font-weight: 800; line-height: 1; color: var(--esco-marine); }
+.service-chiffres { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .6rem 0 1rem; font-size: .86rem; color: var(--esco-gris); }
+.service-chiffres b { font-weight: 700; }
+.service-alertes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem 1.2rem;
+    margin-top: auto;
+    padding-top: .9rem;
+    border-top: 1px dashed var(--esco-bordure);
+    font-size: .86rem;
+    color: var(--esco-gris);
+}
+@media (max-width: 575.98px) {
+    .ligne { flex-wrap: wrap; gap: .5rem; }
+    .ligne-droite { width: 100%; text-align: left; white-space: normal; }
+    .carte-entete { flex-wrap: wrap; }
+    .tableau th, .tableau td { padding: .6rem .45rem; }
+    .tableau .nb, .tableau .total { width: auto; }
+}
+.liste.table-responsive { overflow-x: auto; }
