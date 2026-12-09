@@ -5,9 +5,10 @@
  * Bouton « Exporter (CSV) » du tableau de bord de l'administrateur : télécharge un fichier
  * avec les mêmes chiffres que la page (classe Statistiques), pour les bilans dans un tableur.
  *
- * Format pensé pour Excel en français :
- *   - encodage UTF-8 avec BOM : les accents s'affichent correctement ;
- *   - séparateur « ; » : chaque valeur tombe dans sa colonne.
+ * Format pensé pour s'ouvrir d'un double-clic dans Excel, quelle que soit la langue de Windows :
+ *   - encodage UTF-16LE avec BOM et tabulation entre les colonnes : Excel reconnaît les accents
+ *     et met chaque valeur dans sa colonne (avec « ; » ou « , », cela dépendrait de la langue) ;
+ *   - dates au format AAAA-MM-JJ : jamais lues à l'envers (05/12 pris pour le 12 mai en anglais).
  * Un texte saisi par un étudiant (objet d'une réclamation…) qui commence par =, +, - ou @
  * est précédé d'une apostrophe : le tableur l'affiche comme du texte, sans l'exécuter
  * comme une formule.
@@ -22,16 +23,15 @@ $total = $stats['totaux']['total'];
 /** Part d'un nombre dans le total, en pourcentage arrondi */
 $part = fn(int $nombre): int => $total > 0 ? (int) round(100 * $nombre / $total) : 0;
 
-/** Date et heure de la base (AAAA-MM-JJ HH:MM:SS) au format JJ/MM/AAAA */
-$date = fn(string $dateHeure): string => date('d/m/Y', strtotime($dateHeure));
+/** Date et heure de la base (AAAA-MM-JJ HH:MM:SS) réduite au jour AAAA-MM-JJ */
+$date = fn(string $dateHeure): string => date('Y-m-d', strtotime($dateHeure));
 
 $nomFichier = 'statistiques-e-scolarite-' . date('Y-m-d') . '.csv';
-header('Content-Type: text/csv; charset=UTF-8');
+header('Content-Type: text/csv; charset=UTF-16LE');
 header('Content-Disposition: attachment; filename="' . $nomFichier . '"');
 header('Cache-Control: no-store');
 
-$sortie = fopen('php://output', 'w');
-fwrite($sortie, "\xEF\xBB\xBF");   // BOM UTF-8 : Excel reconnaît les accents
+$sortie = fopen('php://temp', 'w+');   // écrit en UTF-8, converti en UTF-16LE à la fin
 
 /** Écrit une ligne du fichier ; une ligne vide sépare les tableaux */
 $ligne = function (array $valeurs = []) use ($sortie): void {
@@ -39,7 +39,7 @@ $ligne = function (array $valeurs = []) use ($sortie): void {
         $v = (string) $v;
         return preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;   // jamais de formule
     }, $valeurs);
-    fputcsv($sortie, $valeurs, ';', '"', '');
+    fputcsv($sortie, $valeurs, "\t", '"', '');
 };
 
 // ---------- En-tête ----------
@@ -100,4 +100,7 @@ if (!$stats['reclamations']) {
     $ligne(['Aucune réclamation ouverte.']);
 }
 
+// Envoi du fichier en UTF-16LE, précédé de son BOM
+rewind($sortie);
+echo "\xFF\xFE" . mb_convert_encoding(stream_get_contents($sortie), 'UTF-16LE', 'UTF-8');
 fclose($sortie);
