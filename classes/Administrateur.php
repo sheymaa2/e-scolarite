@@ -97,23 +97,10 @@ class Administrateur extends Personnel
 
     /**
      * RG-12 : une demande est en retard quand elle attend depuis plus de DELAI_RETARD_JOURS
-     * jours ouvrables (samedis, dimanches et JOURS_FERIES exclus, lus dans la table parametre).
-     * À déplacer dans Demande::estEnRetard() quand la classe Demande existera.
+     * jours ouvrables. Le calcul est fait par Demande::estEnRetard() (diagramme de classes).
      */
     public static function estEnRetard(string $dateDepot): bool
     {
-        $delai  = (int) Parametre::get('DELAI_RETARD_JOURS', '5');
-        $feries = array_filter(array_map('trim', explode(',', (string) Parametre::get('JOURS_FERIES', ''))));
-
-        $jour = new DateTime(substr($dateDepot, 0, 10));
-        $aujourdhui = new DateTime('today');
-        $joursOuvrables = 0;
-        while ($jour < $aujourdhui) {
-            $jour->modify('+1 day');
-            if ((int) $jour->format('N') <= 5 && !in_array($jour->format('Y-m-d'), $feries, true)) {
-                $joursOuvrables++;
-            }
-        }
-        return $joursOuvrables > $delai;
+        return Demande::estEnRetard($dateDepot);
     }
 }
