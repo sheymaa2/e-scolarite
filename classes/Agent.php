@@ -31,7 +31,107 @@ class Agent extends Personnel
     {
         return $this->codeService;
     }
+        /**
+     * ESCO-16 — Réclamations du service de l'agent (RG-16). Les ouvertes d'abord (les relancées en tête,
+     * puis la plus ancienne), ensuite les traitées (la plus récente en tête).
+     */
+    public function reclamationsDuService(): array
+    {
+        $requete = Database::getConnexion()->prepare(
+            "SELECT r.numero, r.numero_suivi, r.objet, r.date_depot, r.statut, r.relancee,
+                    CONCAT(e.prenom, ' ', e.nom) AS etudiant, t.libelle AS type_document
+               FROM reclamation r
+               JOIN demande d       ON d.numero_suivi = r.numero_suivi
+               JOIN etudiant e      ON e.numero_apogee = d.numero_apogee
+               JOIN type_document t ON t.code = d.code_type_document
+              WHERE t.code_service = ?
+              ORDER BY (r.statut = 'OUVERTE') DESC,
+                       CASE WHEN r.statut = 'OUVERTE' THEN r.relancee ELSE 0 END DESC,
+                       CASE WHEN r.statut = 'OUVERTE' THEN r.date_depot END ASC,
+                       r.date_depot DESC"
+        );
+        $requete->execute([$this->codeService]);
+        return $requete->fetchAll();
+    }
 
+    /**
+     * ESCO-16 — Une réclamation avec la demande liée ; null si elle n'existe pas ou si elle
+     * n'est pas du service de l'agent (RG-16).
+     */
+    public function detailReclamation(string $numero): ?array
+    {
+        $requete = Database::getConnexion()->prepare(
+            "SELECT r.numero, r.numero_suivi, r.objet, r.message, r.statut, r.date_depot,
+                    r.reponse, r.date_reponse, r.relancee,
+                    CONCAT(e.prenom, ' ', e.nom) AS etudiant, e.email_institutionnel,
+                    d.statut AS statut_demande, d.message_refus,
+                    t.libelle AS type_document, m.libelle AS motif_refus
+               FROM reclamation r
+               JOIN demande d       ON d.numero_suivi = r.numero_suivi
+               JOIN etudiant e      ON e.numero_apogee = d.numero_apogee
+               JOIN type_document t ON t.code = d.code_type_document
+          LEFT JOIN motif_refus m   ON m.id = d.id_motif_refus
+              WHERE r.numero = ? AND t.code_service = ?"
+        );
+        $requete->execute([$numero, $this->codeService]);
+        return $requete->fetch() ?: null;
+
+
+    }
+        /**
+     * ESCO-16 — Répondre à une réclamation (étape 12, séquence « Répondre à une réclamation », RG-17).
+     * La réclamation doit être OUVERTE et d'un document du service de l'agent (RG-16). Elle passe à
+     * TRAITEE, la date de réponse est enregistrée, l'action est inscrite au journal (RG-19), puis la
+     * réponse est envoyée par email. Si l'email échoue, la réponse reste enregistrée (email_envoye = 0).
+     *
+     * @return array|null ['emailEnvoye' => bool], ou null si la réclamation est introuvable,
+     *                    déjà traitée ou d'un autre service
+     */
+    public function repondre(string $numero, string $reponse): ?array
+    {
+        $bd = Database::getConnexion();
+
+        // Une seule requête : elle vérifie à la fois OUVERTE et le service de l'agent
+        $requete = $bd->prepare(
+            "UPDATE reclamation
+                SET statut = 'TRAITEE', reponse = ?, date_reponse = ?, id_agent_reponse = ?
+              WHERE numero = ? AND statut = 'OUVERTE'
+                AND numero_suivi IN (SELECT d.numero_suivi FROM demande d
+                                       JOIN type_document t ON t.code = d.code_type_document
+                                      WHERE t.code_service = ?)"
+        );
+        $requete->execute([$reponse, date('Y-m-d H:i:s'), $this->id, $numero, $this->codeService]);
+        if ($requete->rowCount() === 0) {
+            return null;
+        }
+
+        JournalAction::enregistrer($this, 'REPONSE_RECLAMATION', $numero);
+
+        // Email de réponse à l'étudiant
+        $infos = $bd->prepare(
+            "SELECT e.email_institutionnel, CONCAT(e.prenom, ' ', e.nom) AS etudiant, r.objet, r.numero_suivi
+               FROM reclamation r
+               JOIN demande d  ON d.numero_suivi = r.numero_suivi
+               JOIN etudiant e ON e.numero_apogee = d.numero_apogee
+              WHERE r.numero = ?"
+        );
+        $infos->execute([$numero]);
+        $l = $infos->fetch();
+
+        $html = Mailer::gabarit(
+            'Réponse à votre réclamation',
+            '<p>Bonjour ' . e($l['etudiant']) . ',</p>'
+            . '<p>Le service a répondu à votre réclamation <strong>' . e($numero) . '</strong>'
+            . ' (« ' . e($l['objet']) . ' », demande ' . e($l['numero_suivi']) . ') :</p>'
+            . '<blockquote style="margin:16px 0;padding:12px 16px;background:#f3f6fc;border-left:4px solid #1e40af;">'
+            . nl2br(e($reponse)) . '</blockquote>'
+            . '<p>Vous pouvez suivre votre demande en ligne avec votre email et votre numéro de suivi.</p>'
+        );
+        $envoye = Mailer::envoyer($l['email_institutionnel'], 'Réponse à votre réclamation ' . $numero, $html);
+
+        $bd->prepare('UPDATE reclamation SET email_envoye = ? WHERE numero = ?')->execute([$envoye ? 1 : 0, $numero]);
+        return ['emailEnvoye' => $envoye];
+    }
     /**
      * Demandes en attente du service de l'agent, regroupées par type par la page (ESCO-14 — étape 9).
      * Il ne voit que les documents de son service (RG-16) ; les relancées d'abord, puis les plus anciennes.

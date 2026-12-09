@@ -136,4 +136,5 @@ class Mailer
     private function __construct()
     {
     }
+    
 }
