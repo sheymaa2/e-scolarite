@@ -157,7 +157,32 @@ abstract class Demande
         $this->dateGeneration = date('Y-m-d H:i:s');
         return $chemin;
     }
+        /**
+     * RG-13 et RG-15 : pourquoi une réclamation est-elle impossible sur cette demande ?
+     * Retourne le message à afficher à l'étudiant, ou null si la réclamation est possible.
+     * (Méthode d'aide, absente du diagramme : à signaler à la mêlée.)
+     */
+    public function motifReclamationImpossible(): ?string
+    {
+        // RG-15 : une seule réclamation ouverte par demande
+        if (Reclamation::ouverteDeLaDemande($this->numeroSuivi) !== null) {
+            return 'Une réclamation est déjà ouverte pour cette demande.';
+        }
+        // RG-13 : demande refusée, ou en attente et en retard (RG-12)
+        // À remplacer par $this->estEnRetard() quand Demande::estEnRetard sera fusionnée (ESCO-14)
+            $refusee  = $this->statut === 'REFUSEE';
+             $enRetard = $this->statut === 'EN_ATTENTE' && self::estEnRetard($this->dateDepot);
+        if (!$refusee && !$enRetard) {
+            return 'Une réclamation n’est possible que si la demande est refusée ou en retard.';
+        }
+        return null;
+    }
 
+    /** RG-13, RG-15 : l'étudiant peut-il déposer une réclamation sur cette demande ? */
+    public function peutReclamer(): bool
+    {
+        return $this->motifReclamationImpossible() === null;
+    }
     /**
      * Chemin absolu du PDF de la demande, prêt à être téléchargé (ESCO-15 — étape 10).
      * Si le PDF n'existe pas encore (ou plus), il est produit à la demande.

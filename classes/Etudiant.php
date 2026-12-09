@@ -108,6 +108,45 @@ class Etudiant
     {
         return $this->semestresSansResultat($anneeUniversitaire, $semestres) === [];
     }
+        /**
+     * ESCO-11 — Suivre ma demande : retrouve une demande à partir de l'email et du numéro de suivi.
+     * Même réponse (null) quelle que soit la donnée fausse (RG-02).
+     *
+     * @return array|null numero_suivi, statut, date_depot, date_decision, message_refus,
+     *                    type_document, service, motif_refus
+     */
+    public static function suivreDemande(string $email, string $numeroSuivi): ?array
+    {
+        $requete = Database::getConnexion()->prepare(
+            'SELECT d.numero_suivi, d.statut, d.date_depot, d.date_decision, d.message_refus,
+                    t.libelle AS type_document, s.nom AS service, m.libelle AS motif_refus
+               FROM demande d
+               JOIN etudiant e      ON e.numero_apogee = d.numero_apogee
+               JOIN type_document t ON t.code = d.code_type_document
+               JOIN service s       ON s.code = t.code_service
+          LEFT JOIN motif_refus m   ON m.id = d.id_motif_refus
+              WHERE d.numero_suivi = ? AND LOWER(e.email_institutionnel) = LOWER(?)'
+        );
+        $requete->execute([strtoupper(trim($numeroSuivi)), trim($email)]);
+        return $requete->fetch() ?: null;
+    }
+        /**
+     * ESCO-12 — Déposer une réclamation (séquence « Déposer une réclamation », RG-13 à RG-15).
+     * La demande doit être celle de cet étudiant et permettre une réclamation.
+     *
+     * @throws RuntimeException si la réclamation n'est pas possible
+     */
+    public function deposerReclamation(Demande $demande, string $objet, string $message): Reclamation
+    {
+        if ($demande->numeroApogee !== $this->numeroApogee) {
+            throw new RuntimeException('Cette demande n’appartient pas à cet étudiant.');
+        }
+        $raison = $demande->motifReclamationImpossible();
+        if ($raison !== null) {
+            throw new RuntimeException($raison);
+        }
+        return Reclamation::creer($demande->numeroSuivi, $objet, $message);
+    }
 
     /** Un étudiant par son N° Apogée (ex. au clic sur le lien de confirmation), ou null */
     public static function trouver(int $numeroApogee): ?Etudiant
