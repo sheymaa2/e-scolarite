@@ -82,7 +82,7 @@ class Statistiques
         );
         $enRetard = [];
         foreach ($enAttente as $d) {
-            $d['jours'] = self::joursOuvrables($d['date_depot']);
+            $d['jours'] = Demande::joursOuvrables($d['date_depot']);   // même calcul que la liste des demandes
             if ($d['jours'] > $delaiRetard) {
                 $enRetard[] = $d;
                 $services[$d['code_service']]['en_retard']++;
@@ -113,26 +113,6 @@ class Statistiques
             'reclamations' => $reclamations,
             'delaiRetard'  => $delaiRetard,
         ];
-    }
-
-    /**
-     * Jours ouvrables écoulés depuis le dépôt : samedis, dimanches et JOURS_FERIES exclus
-     * (même règle que Administrateur::estEnRetard).
-     */
-    public static function joursOuvrables(string $dateDepot): int
-    {
-        $feries = array_filter(array_map('trim', explode(',', (string) Parametre::get('JOURS_FERIES', ''))));
-
-        $jour = new DateTime(substr($dateDepot, 0, 10));
-        $aujourdhui = new DateTime('today');
-        $jours = 0;
-        while ($jour < $aujourdhui) {
-            $jour->modify('+1 day');
-            if ((int) $jour->format('N') <= 5 && !in_array($jour->format('Y-m-d'), $feries, true)) {
-                $jours++;
-            }
-        }
-        return $jours;
     }
 
     // Classe utilitaire : pas d'instance
