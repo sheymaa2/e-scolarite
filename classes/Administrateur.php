@@ -6,7 +6,7 @@
  * il ne valide, ne refuse et ne répond à aucune demande (RG-18).
  *
  * Les opérations du diagramme sont ajoutées par les tickets concernés
- * (consulterTableauDeBord : ESCO-17 ; relancer : ESCO-20 ; exporterStatistiques : ESCO-22).
+ * (consulterTableauDeBord : ESCO-17 ; relancer : ESCO-20).
  */
 class Administrateur extends Personnel
 {

@@ -1,10 +1,7 @@
 <?php
 /**
- * Statistiques — chiffres du tableau de bord (ESCO-17) et de son export CSV (ESCO-22).
+ * Statistiques — chiffres du tableau de bord (ESCO-17).
  * Spécification, étapes 13 et 14.
- *
- * Un seul calcul pour les deux : le fichier exporté donne toujours les mêmes chiffres
- * que la page.
  *
  *   $stats = Statistiques::calculer(null);      // administrateur : tous les services
  *   $stats = Statistiques::calculer('SAE');     // agent : son seul service (RG-16)
