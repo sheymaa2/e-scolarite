@@ -36,7 +36,7 @@ if ($lien === null || $lien->type !== Lien::TYPE_CONFIRMATION) {
             'Demande enregistrée ' . $demande->numeroSuivi . ' — e-Scolarité',
             Mailer::gabarit('Votre demande est enregistrée',
                 '<p>Bonjour ' . e($etudiant->prenom) . ',</p>'
-                . '<p>Votre demande de <strong>' . e($demande->getLibelleDocument()) . '</strong> a bien été envoyée au service. '
+                . '<p>Votre demande <strong>' . e(deDocument($demande->getLibelleDocument())) . '</strong> a bien été envoyée au service. '
                 . 'Elle est <strong>en attente</strong> de traitement.</p>'
                 . '<p>Votre numéro de suivi : <strong style="font-size:18px;">' . e($demande->numeroSuivi) . '</strong></p>'
                 . '<p>Gardez-le : avec votre email, il permet de suivre la demande sur la plateforme '
@@ -64,7 +64,7 @@ require __DIR__ . '/../templates/header.php';
                     <?= $etat === 'confirmee' ? 'Votre demande est enregistrée' : 'Cette demande est déjà confirmée' ?>
                 </h1>
                 <p class="carte-texte">
-                    Votre demande de <strong><?= e($demande->getLibelleDocument()) ?></strong> a été envoyée au service.
+                    Votre demande <strong><?= e(deDocument($demande->getLibelleDocument())) ?></strong> a été envoyée au service.
                     Vous recevrez un email dès qu’elle aura été traitée.
                 </p>
 
