@@ -112,7 +112,7 @@ require __DIR__ . '/../templates/header.php';
                 <tr>
                     <td colspan="6" class="text-center text-secondary py-5">
                         <svg class="icone mb-2" style="width: 28px; height: 28px;" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-                        <div>Aucune demande de <?= e(mb_strtolower($types[$onglet] ?? 'document')) ?> en attente.</div>
+                        <div>Aucune demande <?= e(deDocument($types[$onglet] ?? 'document')) ?> en attente.</div>
                     </td>
                 </tr>
             <?php endif; ?>

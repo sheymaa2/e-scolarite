@@ -17,7 +17,17 @@ $pleineLargeur = $pleineLargeur ?? false;
 $estAdmin = $espace === 'admin' && !empty($_SESSION['personnel']);
 
 // Liens du menu : chemin => libellé
-if ($estAdmin) {
+if ($estAdmin && ($_SESSION['personnel']['profil'] ?? '') === Personnel::PROFIL_ADMIN) {
+    // Administrateur : supervision (il ne répond pas aux réclamations, RG-18)
+    $liens = [
+        'admin/dashboard.php'  => 'Dashboard',
+        'admin/demandes.php'   => 'Demandes',
+        'admin/historique.php' => 'Historique',
+        'admin/relances.php'   => 'Relances',
+        'admin/journal.php'    => 'Journal',
+    ];
+} elseif ($estAdmin) {
+    // Agent : traitement des demandes et des réclamations de son service
     $liens = [
         'admin/dashboard.php'    => 'Dashboard',
         'admin/demandes.php'     => 'Demandes',
