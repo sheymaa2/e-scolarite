@@ -10,7 +10,6 @@
  *   2. demandes en retard et réclamations ouvertes ;
  *   3. répartition par type de document et par service.
  * Un clic sur un indicateur ouvre la liste correspondante. Lecture seule.
- * L'administrateur peut exporter ces chiffres en CSV (ESCO-22, admin/export.php).
  */
 require_once __DIR__ . '/../config/init.php';
 
@@ -18,7 +17,7 @@ $moi     = Personnel::exigerConnexion();   // agents et administrateur
 $service = $moi['service'];                // null pour l'administrateur = tous les services
 $estAdministrateur = $moi['profil'] === Personnel::PROFIL_ADMIN;
 
-// Tous les chiffres viennent de Statistiques : l'export CSV (ESCO-22) donne exactement les mêmes
+// Tous les chiffres viennent de Statistiques
 [
     'totaux'       => $totaux,
     'types'        => $types,
@@ -81,9 +80,6 @@ require __DIR__ . '/../templates/header.php';
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
         <span class="situation">Situation au <?= date('d/m/Y à H:i') ?></span>
-        <?php if ($estAdministrateur): ?>
-            <a class="btn btn-contour" href="<?= url('admin/export.php') ?>">Exporter (CSV)</a>
-        <?php endif; ?>
     </div>
 </div>
 
