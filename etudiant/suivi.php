@@ -97,7 +97,8 @@ require __DIR__ . '/../templates/header.php';
         <?php if ($neutre): ?>
             <div class="text-danger small mt-3"><?= e($neutre) ?></div>
         <?php endif; ?>
-        <button type="submit" class="btn btn-primary mt-3">Suivre ma demande</button>
+               <button type="submit" class="btn btn-primary mt-3">Suivre ma demande</button>
+               <a href="<?= url('etudiant/historique.php') ?>" class="btn btn-contour mt-3 ms-2">Voir toutes mes demandes</a>
     </form>
 </section>
 

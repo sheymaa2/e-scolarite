@@ -148,6 +148,28 @@ class Etudiant
         return Reclamation::creer($demande->numeroSuivi, $objet, $message);
     }
 
+        /**
+     * ESCO-19 — Consulter l'historique : toutes les demandes de l'étudiant, de la plus récente à la
+     * plus ancienne, avec leur statut et leurs dates (étape 6, séquence « Consulter l'historique »).
+     *
+     * @return array lignes : numero_suivi, statut, date_depot, date_decision, type_document, service, motif_refus
+     */
+    public function consulterHistorique(): array
+    {
+        $requete = Database::getConnexion()->prepare(
+            'SELECT d.numero_suivi, d.statut, d.date_depot, d.date_decision,
+                    t.libelle AS type_document, s.nom AS service, m.libelle AS motif_refus
+               FROM demande d
+               JOIN type_document t ON t.code = d.code_type_document
+               JOIN service s       ON s.code = t.code_service
+          LEFT JOIN motif_refus m   ON m.id = d.id_motif_refus
+              WHERE d.numero_apogee = ?
+              ORDER BY d.date_depot DESC, d.numero_suivi DESC'
+        );
+        $requete->execute([$this->numeroApogee]);
+        return $requete->fetchAll();
+    }
+
     /** Un étudiant par son N° Apogée (ex. au clic sur le lien de confirmation), ou null */
     public static function trouver(int $numeroApogee): ?Etudiant
     {
