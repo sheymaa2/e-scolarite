@@ -76,6 +76,42 @@ class Lien
         return Mailer::envoyer($etudiant->emailInstitutionnel, 'Confirmez votre demande — e-Scolarité', $html);
     }
 
+        /**
+     * ESCO-19 — Crée un lien d'historique et l'envoie par email à l'étudiant (étape 6, séquence
+     * « Consulter l'historique »). Même durée de validité que le lien de confirmation (24 h).
+     * Contrairement à la confirmation, ce lien n'est pas marqué « utilisé » quand on l'ouvre :
+     * l'étudiant peut recharger la liste tant que le lien est valable.
+     *
+     * @param Etudiant $etudiant l'étudiant reconnu par Etudiant::verifierIdentite
+     * @return bool true si l'email est parti ; false sinon
+     */
+    public static function envoyerHistorique(Etudiant $etudiant): bool
+    {
+        $heures = (int) Parametre::get('DELAI_CONFIRMATION_HEURES', '24');
+        $jeton  = bin2hex(random_bytes(32));   // 64 caractères, impossible à deviner
+
+        $requete = Database::getConnexion()->prepare(
+            'INSERT INTO lien (jeton, numero_apogee, type, date_creation, date_expiration, utilise, donnees_demande)
+             VALUES (?, ?, ?, NOW(), NOW() + INTERVAL ? HOUR, 0, NULL)'
+        );
+        $requete->execute([$jeton, $etudiant->numeroApogee, self::TYPE_HISTORIQUE, $heures]);
+
+        $adresse = self::adresseAbsolue('etudiant/historique.php?jeton=' . $jeton);
+
+        $html = Mailer::gabarit('Vos demandes',
+            '<p>Bonjour ' . e($etudiant->prenom) . ',</p>'
+            . '<p>Vous avez demandé à consulter la liste de vos demandes sur la plateforme e-Scolarité.</p>'
+            . '<p>Cliquez sur le bouton ci-dessous pour les voir. Le lien est valable ' . $heures . ' heures.</p>'
+            . '<p style="margin:24px 0;"><a href="' . e($adresse) . '" style="background:#1e40af;color:#ffffff;'
+            . 'padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold;">Voir mes demandes</a></p>'
+            . '<p style="font-size:13px;color:#5b6478;">Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>'
+            . e($adresse) . '</p>'
+            . '<p style="font-size:13px;color:#5b6478;">Vous n’avez rien demandé ? Ignorez cet email.</p>'
+        );
+
+        return Mailer::envoyer($etudiant->emailInstitutionnel, 'Vos demandes — e-Scolarité', $html);
+    }
+
     /** Cherche un lien par son jeton ; null si le jeton n'existe pas */
     public static function trouver(string $jeton): ?Lien
     {
