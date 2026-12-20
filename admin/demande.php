@@ -7,6 +7,9 @@
  * consulte en lecture seule : il ne valide ni ne refuse (supervision).
  * Valider ouvre une fenêtre de confirmation ; Refuser ouvre une fenêtre avec le motif et le
  * message, tous deux obligatoires (RG-11). Une décision est définitive.
+ *
+ * Ouverte depuis l'historique, la page propose « Retour à l'historique » avec les mêmes filtres
+ * (ESCO-41) ; sinon « Retour aux demandes ».
  */
 require_once __DIR__ . '/../config/init.php';
 
@@ -18,6 +21,21 @@ $lire    = fn(string $nom): string => is_string($_GET[$nom] ?? null) ? trim($_GE
 $numero  = $lire('numero');
 $demande = $numero !== '' ? Demande::trouver($numero) : null;
 
+// Lien de retour. Depuis l'historique (ESCO-41), on y revient avec les mêmes filtres : seuls les
+// filtres connus sont repris, et le lien mène toujours à l'historique, jamais à une autre adresse.
+$retour = [url('admin/demandes.php'), '← Retour aux demandes'];
+if (is_string($_GET['historique'] ?? null)) {
+    parse_str($_GET['historique'], $recherche);
+    $recherche = array_filter(
+        array_intersect_key($recherche, array_flip(['etudiant', 'type', 'statut', 'du', 'au', 'page'])),
+        fn($valeur) => is_string($valeur) && $valeur !== '' && mb_strlen($valeur) <= 100
+    );
+    $retour = [
+        url('admin/historique.php') . ($recherche ? '?' . http_build_query($recherche) : ''),
+        '← Retour à l\'historique',
+    ];
+}
+
 $titre  = 'Demande';
 $espace = 'admin';
 
@@ -27,7 +45,7 @@ if ($demande === null || ($agent !== null && !$agent->peutTraiter($demande))) {
     require __DIR__ . '/../templates/header.php';
     echo '<div class="carte"><h1 class="h4">Demande introuvable</h1>'
        . '<p class="text-secondary">Cette demande n’existe pas ou n’appartient pas à votre service.</p>'
-       . '<a class="btn btn-contour" href="' . url('admin/demandes.php') . '">← Retour aux demandes</a></div>';
+       . '<a class="btn btn-contour" href="' . e($retour[0]) . '">' . e($retour[1]) . '</a></div>';
     require __DIR__ . '/../templates/footer.php';
     exit;
 }
@@ -124,7 +142,7 @@ $ligne = fn(string $libelle, string $valeur) =>
     . '<dd class="col-7 col-md-8 fw-semibold mb-0">' . e($valeur) . '</dd></div>';
 ?>
 
-<a class="d-inline-block mb-3" href="<?= url('admin/demandes.php') ?>">← Retour aux demandes</a>
+<a class="d-inline-block mb-3" href="<?= e($retour[0]) ?>"><?= e($retour[1]) ?></a>
 
 <div class="mb-4">
     <h1 class="h2 mb-1 d-flex flex-wrap align-items-center gap-2">

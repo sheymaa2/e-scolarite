@@ -613,3 +613,11 @@ body {
     .tableau .nb, .tableau .total { width: auto; }
 }
 .liste.table-responsive { overflow-x: auto; }
+
+/* ---------- Historique : une ligne ouvre le détail de la demande (ESCO-41) ---------- */
+.table-cliquable .ligne-cliquable { position: relative; cursor: pointer; }
+.table-cliquable .ligne-cliquable:hover > td,
+.table-cliquable .ligne-cliquable:focus-within > td { background: var(--esco-fond); }
+.lien-demande { color: var(--esco-marine); text-decoration: none; }
+.ligne-cliquable:hover .lien-demande,
+.lien-demande:focus-visible { color: var(--esco-bleu); text-decoration: underline; }
