@@ -6,6 +6,8 @@
  * avec filtres : type de document, statut, période de la décision, étudiant.
  * Un agent ne voit que les documents de son service (RG-16) ; l'administrateur voit tout.
  * Lecture seule : aucune action sur les demandes depuis cette page.
+ * Un clic sur une demande ouvre son détail ; la page de détail propose de revenir
+ * à l'historique avec les mêmes filtres (ESCO-41).
  *
  * Les filtres passent dans l'adresse (GET) : une recherche peut être rechargée ou partagée.
  */
@@ -61,6 +63,14 @@ if ($page > $pages) {
 /** Adresse de la même recherche à une autre page */
 $adressePage = fn(int $p): string => url('admin/historique.php') . '?'
     . http_build_query(array_filter($filtres, fn($v) => $v !== '') + ['page' => $p]);
+
+/**
+ * Adresse du détail d'une demande (ESCO-41). Le paramètre « historique » garde les filtres
+ * et la page en cours : la page de détail s'en sert pour son lien « Retour à l'historique ».
+ */
+$recherche = http_build_query(array_filter($filtres, fn($v) => $v !== '') + ($page > 1 ? ['page' => $page] : []));
+$adresseDetail = fn(string $numero): string => url('admin/demande.php') . '?'
+    . http_build_query(['numero' => $numero, 'historique' => $recherche]);
 
 $titre  = 'Historique';
 $espace = 'admin';
@@ -124,10 +134,11 @@ require __DIR__ . '/../templates/header.php';
     <p class="small text-secondary mb-3">
         <?= $resultat['total'] ?> demande<?= $resultat['total'] > 1 ? 's' : '' ?> traitée<?= $resultat['total'] > 1 ? 's' : '' ?>
         <?= $filtreActif ? ' correspondant aux filtres' : '' ?>
+        <?php if ($resultat['lignes']): ?> · cliquez sur une demande pour voir son détail<?php endif; ?>
     </p>
 
     <div class="table-responsive">
-        <table class="table align-middle mb-0">
+        <table class="table align-middle mb-0 table-cliquable">
             <thead>
                 <tr>
                     <th>N° de suivi</th>
@@ -149,8 +160,11 @@ require __DIR__ . '/../templates/header.php';
                 </tr>
             <?php endif; ?>
             <?php foreach ($resultat['lignes'] as $l): ?>
-                <tr>
-                    <td class="text-nowrap fw-semibold"><?= e($l['numero_suivi']) ?></td>
+                <tr class="ligne-cliquable">
+                    <td class="text-nowrap fw-semibold">
+                        <a class="lien-demande stretched-link" href="<?= e($adresseDetail($l['numero_suivi'])) ?>"
+                           title="Voir le détail de la demande <?= e($l['numero_suivi']) ?>"><?= e($l['numero_suivi']) ?></a>
+                    </td>
                     <td>
                         <?= e($l['etudiant']) ?>
                         <div class="small text-secondary"><?= e((string) $l['numero_apogee']) ?></div>
