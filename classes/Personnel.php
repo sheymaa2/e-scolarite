@@ -133,9 +133,9 @@ abstract class Personnel
             return false;
         }
 
-        // Mauvais mot de passe : on incrémente nb_echecs et on bloque à 5
+        // Mauvais mot de passe : on réinitialise le compteur si un précédent blocage a expiré
         if (!$motDePasseCorrect) {
-            $nouveauxEchecs = $personnel->nbEchecs + 1;
+            $nouveauxEchecs = ($personnel->bloqueJusqua !== null ? 0 : $personnel->nbEchecs) + 1;
 
             if ($nouveauxEchecs >= self::MAX_ECHECS) {
                 $bloqueJusqua = date('Y-m-d H:i:s', time() + self::DUREE_BLOCAGE_MINUTES * 60);
@@ -143,7 +143,7 @@ abstract class Personnel
                    ->execute([$nouveauxEchecs, $bloqueJusqua, $personnel->id]);
                 $message = 'Trop de tentatives échouées (5). Votre accès est bloqué pendant ' . self::DUREE_BLOCAGE_MINUTES . ' minutes.';
             } else {
-                $bd->prepare('UPDATE personnel SET nb_echecs = ? WHERE id = ?')
+                $bd->prepare('UPDATE personnel SET nb_echecs = ?, bloque_jusqua = NULL WHERE id = ?')
                    ->execute([$nouveauxEchecs, $personnel->id]);
                 $message = self::MESSAGE_ECHEC;
             }
@@ -200,6 +200,12 @@ abstract class Personnel
     {
         $moi = self::courant();
         if ($moi === null) {
+            self::rediriger('admin/login.php');
+        }
+        $requete = Database::getConnexion()->prepare('SELECT actif FROM personnel WHERE id = ?');
+        $requete->execute([$moi['id']]);
+        if (!$requete->fetchColumn()) {   // compte désactivé pendant la session
+            self::seDeconnecter();
             self::rediriger('admin/login.php');
         }
         if ($profil !== null && $moi['profil'] !== $profil) {
