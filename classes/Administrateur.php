@@ -103,4 +103,155 @@ class Administrateur extends Personnel
     {
         return Demande::estEnRetard($dateDepot);
     }
+
+    /** Liste les services disponibles (SAE, STAGES) */
+    public static function listerServices(): array
+    {
+        return Database::getConnexion()
+            ->query('SELECT code, nom FROM service ORDER BY nom')
+            ->fetchAll();
+    }
+
+    /** Liste tous les agents avec leur service et leur statut */
+    public static function listerAgents(): array
+    {
+        return Database::getConnexion()->query(
+            'SELECT p.id, p.nom, p.email_professionnel, p.login, p.actif,
+                    p.mot_de_passe_provisoire, a.code_service, s.nom AS nom_service
+             FROM personnel p
+             JOIN agent a ON a.id_personnel = p.id
+             JOIN service s ON s.code = a.code_service
+             ORDER BY p.actif DESC, p.nom ASC'
+        )->fetchAll();
+    }
+
+    /** Vérifie si un login ou un email existe déjà dans personnel */
+    private static function loginOuEmailExiste(string $login, string $email, ?int $exclureId = null): bool
+    {
+        $sql = 'SELECT 1 FROM personnel WHERE (login = ? OR email_professionnel = ?)';
+        $params = [$login, $email];
+        if ($exclureId !== null) {
+            $sql .= ' AND id != ?';
+            $params[] = $exclureId;
+        }
+        $req = Database::getConnexion()->prepare($sql);
+        $req->execute($params);
+        return (bool) $req->fetchColumn();
+    }
+
+    /**
+     * Crée un compte agent et l'affecte à un service.
+     * Journalise l'action MODIF_COMPTE.
+     */
+    public function creerAgent(
+        string $nom,
+        string $email,
+        string $login,
+        string $motDePasseProvisoire,
+        string $codeService,
+        ?string &$erreur = null
+    ): bool {
+        if (self::loginOuEmailExiste($login, $email)) {
+            $erreur = 'Cet identifiant ou cet email professionnel est déjà utilisé.';
+            return false;
+        }
+
+        $bd = Database::getConnexion();
+        $bd->beginTransaction();
+        try {
+            $req = $bd->prepare(
+                'INSERT INTO personnel (nom, email_professionnel, login, mot_de_passe_hache, actif, mot_de_passe_provisoire, nb_echecs, bloque_jusqua)
+                 VALUES (?, ?, ?, ?, 1, 1, 0, NULL)'
+            );
+            $req->execute([
+                $nom,
+                $email,
+                $login,
+                password_hash($motDePasseProvisoire, PASSWORD_DEFAULT),
+            ]);
+            $idAgent = (int) $bd->lastInsertId();
+
+            $reqAgent = $bd->prepare('INSERT INTO agent (id_personnel, code_service) VALUES (?, ?)');
+            $reqAgent->execute([$idAgent, $codeService]);
+
+            JournalAction::enregistrer($this, 'MODIF_COMPTE', 'AGENT-' . $idAgent . ' (' . $login . ')');
+            $bd->commit();
+            return true;
+        } catch (Throwable $e) {
+            $bd->rollBack();
+            $erreur = 'Erreur lors de la création de l’agent.';
+            return false;
+        }
+    }
+
+    /**
+     * Modifie un agent existant (y compris son service).
+     * Le mot de passe est mis à jour uniquement si $nouveauMdp est non vide.
+     */
+    public function modifierAgent(
+        int $idAgent,
+        string $nom,
+        string $email,
+        string $login,
+        string $codeService,
+        string $nouveauMdp = '',
+        ?string &$erreur = null
+    ): bool {
+        if (self::loginOuEmailExiste($login, $email, $idAgent)) {
+            $erreur = 'Cet identifiant ou cet email professionnel est déjà utilisé par un autre compte.';
+            return false;
+        }
+
+        $bd = Database::getConnexion();
+        $bd->beginTransaction();
+        try {
+            if ($nouveauMdp !== '') {
+                $req = $bd->prepare(
+                    'UPDATE personnel
+                     SET nom = ?, email_professionnel = ?, login = ?, mot_de_passe_hache = ?, mot_de_passe_provisoire = 1
+                     WHERE id = ?'
+                );
+                $req->execute([$nom, $email, $login, password_hash($nouveauMdp, PASSWORD_DEFAULT), $idAgent]);
+            } else {
+                $req = $bd->prepare(
+                    'UPDATE personnel SET nom = ?, email_professionnel = ?, login = ? WHERE id = ?'
+                );
+                $req->execute([$nom, $email, $login, $idAgent]);
+            }
+
+            $reqService = $bd->prepare('UPDATE agent SET code_service = ? WHERE id_personnel = ?');
+            $reqService->execute([$codeService, $idAgent]);
+
+            JournalAction::enregistrer($this, 'MODIF_COMPTE', 'AGENT-' . $idAgent . ' (' . $login . ')');
+            $bd->commit();
+            return true;
+        } catch (Throwable $e) {
+            $bd->rollBack();
+            $erreur = 'Erreur lors de la modification de l’agent.';
+            return false;
+        }
+    }
+
+    /**
+     * Désactive (actif = false) ou réactive (actif = true) un compte agent
+     * sans le supprimer, afin de préserver ses actions dans le Journal et l'Historique (RG-23).
+     */
+    public function changerStatutAgent(int $idAgent, bool $actif): bool
+    {
+        $bd = Database::getConnexion();
+        $req = $bd->prepare(
+            'UPDATE personnel p
+             JOIN agent a ON a.id_personnel = p.id
+             SET p.actif = ?
+             WHERE p.id = ?'
+        );
+        $req->execute([$actif ? 1 : 0, $idAgent]);
+
+        if ($req->rowCount() > 0) {
+            $statutTexte = $actif ? 'REACTIVATION' : 'DESACTIVATION';
+            JournalAction::enregistrer($this, 'MODIF_COMPTE', 'AGENT-' . $idAgent . ' (' . $statutTexte . ')');
+            return true;
+        }
+        return false;
+    }
 }
