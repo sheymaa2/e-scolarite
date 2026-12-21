@@ -23,9 +23,8 @@
  *
  * L'identifiant est aussi disponible dans $_SESSION['personnel']['id'] (journal, ESCO-6).
  *
- * Hors ESCO-13 (priorité 2, ESCO-21) : blocage après 5 échecs en 15 minutes (RG-03) et
- * session fermée après 30 minutes d'inactivité (RG-22). Les repères « ESCO-21 » ci-dessous
- * indiquent où ils s'ajouteront.
+ * ESCO-21 : blocage après 5 échecs pendant 15 minutes (RG-03) implémenté.
+ * (La fermeture de session après 30 minutes d'inactivité n'est pas activée.)
  */
 abstract class Personnel
 {
@@ -37,6 +36,12 @@ abstract class Personnel
 
     /** Hash factice : password_verify est toujours exécuté, même si le login n'existe pas */
     private const HASH_FACTICE = '$2y$10$nWVtYlM4159p7rCl/5eCw.8QHzU3aOXo.Yah4HowX1QCy2foPD7o.';
+
+    /** Nombre maximal d'échecs avant blocage (RG-03) */
+    private const MAX_ECHECS = 5;
+
+    /** Durée du blocage en minutes après 5 échecs (RG-03) */
+    private const DUREE_BLOCAGE_MINUTES = 15;
 
     public int $id;
     public string $nom;
@@ -69,6 +74,15 @@ abstract class Personnel
         return $this;
     }
 
+    /** Indique si le compte est actuellement bloqué (RG-03) */
+    public function estBloque(): bool
+    {
+        if (empty($this->bloqueJusqua)) {
+            return false;
+        }
+        return strtotime($this->bloqueJusqua) > time();
+    }
+
     /** Cherche un compte par son login : renvoie un Agent, un Administrateur ou null */
     public static function trouverParLogin(string $login): ?Personnel
     {
@@ -95,21 +109,50 @@ abstract class Personnel
 
     /**
      * Connecte un membre du personnel (étape 8 de la spécification, séquence « Connexion »).
+     * Bloque l'accès 15 minutes après 5 échecs consécutifs (RG-03).
      * Si le login et le mot de passe sont corrects et le compte actif, ouvre la session
      * et renvoie true. Sinon renvoie false et place dans $message le message à afficher.
      */
     public static function seConnecter(string $login, string $motDePasse, ?string &$message = null): bool
     {
+        $bd = Database::getConnexion();
         $personnel = self::trouverParLogin(trim($login));
 
         // Toujours vérifier un mot de passe, pour ne rien révéler sur l'existence du login
         $motDePasseCorrect = password_verify($motDePasse, $personnel->motDePasseHache ?? self::HASH_FACTICE);
 
-        // ESCO-21 : refuser ici si le compte est bloqué (estBloque) et compter les échecs
-        if ($personnel === null || !$personnel->actif || !$motDePasseCorrect) {
+        if ($personnel === null || !$personnel->actif) {
             $message = self::MESSAGE_ECHEC;
             return false;
         }
+
+        // Vérifier si le compte est temporairement bloqué (RG-03)
+        if ($personnel->estBloque()) {
+            $minutesRestantes = max(1, (int) ceil((strtotime($personnel->bloqueJusqua) - time()) / 60));
+            $message = "Trop de tentatives échouées. Votre accès est temporairement bloqué (réessayez dans {$minutesRestantes} minute(s)).";
+            return false;
+        }
+
+        // Mauvais mot de passe : on réinitialise le compteur si un précédent blocage a expiré
+        if (!$motDePasseCorrect) {
+            $nouveauxEchecs = ($personnel->bloqueJusqua !== null ? 0 : $personnel->nbEchecs) + 1;
+
+            if ($nouveauxEchecs >= self::MAX_ECHECS) {
+                $bloqueJusqua = date('Y-m-d H:i:s', time() + self::DUREE_BLOCAGE_MINUTES * 60);
+                $bd->prepare('UPDATE personnel SET nb_echecs = ?, bloque_jusqua = ? WHERE id = ?')
+                   ->execute([$nouveauxEchecs, $bloqueJusqua, $personnel->id]);
+                $message = 'Trop de tentatives échouées (5). Votre accès est bloqué pendant ' . self::DUREE_BLOCAGE_MINUTES . ' minutes.';
+            } else {
+                $bd->prepare('UPDATE personnel SET nb_echecs = ?, bloque_jusqua = NULL WHERE id = ?')
+                   ->execute([$nouveauxEchecs, $personnel->id]);
+                $message = self::MESSAGE_ECHEC;
+            }
+            return false;
+        }
+
+        // Connexion réussie : remise à zéro du compteur et du blocage
+        $bd->prepare('UPDATE personnel SET nb_echecs = 0, bloque_jusqua = NULL WHERE id = ?')
+           ->execute([$personnel->id]);
 
         // Nouvelle session : empêche la fixation de session
         session_regenerate_id(true);
@@ -120,7 +163,6 @@ abstract class Personnel
             'profil'  => $personnel->getProfil(),
             'service' => $personnel->getCodeService(),
         ];
-        // ESCO-21 : remettre nbEchecs à zéro, noter l'heure de la dernière activité
         return true;
     }
 
@@ -158,6 +200,12 @@ abstract class Personnel
     {
         $moi = self::courant();
         if ($moi === null) {
+            self::rediriger('admin/login.php');
+        }
+        $requete = Database::getConnexion()->prepare('SELECT actif FROM personnel WHERE id = ?');
+        $requete->execute([$moi['id']]);
+        if (!$requete->fetchColumn()) {   // compte désactivé pendant la session
+            self::seDeconnecter();
             self::rediriger('admin/login.php');
         }
         if ($profil !== null && $moi['profil'] !== $profil) {
