@@ -24,6 +24,7 @@ if ($estAdmin && ($_SESSION['personnel']['profil'] ?? '') === Personnel::PROFIL_
         'admin/demandes.php'   => 'Demandes',
         'admin/historique.php' => 'Historique',
         'admin/relances.php'   => 'Relances',
+        'admin/agents.php'     => 'Agents',
         'admin/journal.php'    => 'Journal',
     ];
 } elseif ($estAdmin) {
