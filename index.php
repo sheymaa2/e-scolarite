@@ -5,6 +5,11 @@
  */
 require_once __DIR__ . '/config/init.php';
 
+// Jeton anti-CSRF : le même que celui de etudiant/suivi.php, qui reçoit le formulaire de suivi de cette page
+if (empty($_SESSION['csrf_suivi'])) {
+    $_SESSION['csrf_suivi'] = bin2hex(random_bytes(32));
+}
+
 $titre         = 'Accueil';
 $pleineLargeur = true; // le bandeau bleu occupe toute la largeur
 require __DIR__ . '/templates/header.php';
@@ -72,6 +77,7 @@ $etapes = [
                     après la confirmation.
                 </p>
                 <form action="<?= url('etudiant/suivi.php') ?>" method="post" class="d-flex flex-column flex-grow-1">
+                    <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf_suivi']) ?>">
                     <div class="mb-3">
                         <label for="suivi-email" class="form-label">Adresse email</label>
                         <input type="email" class="form-control" id="suivi-email" name="email"
