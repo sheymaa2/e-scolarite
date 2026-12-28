@@ -34,6 +34,8 @@ if (is_string($_GET['historique'] ?? null)) {
         url('admin/historique.php') . ($recherche ? '?' . http_build_query($recherche) : ''),
         'Retour à l\'historique',
     ];
+} elseif (($_GET['depuis'] ?? null) === 'dashboard') {   // depuis le tableau de bord (ESCO-40)
+    $retour = [url('admin/dashboard.php'), 'Retour au dashboard'];
 }
 
 $titre  = 'Demande';

@@ -871,6 +871,8 @@ html {
 .reclamations { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
 .tdb-grille > .panneau-reclamations .reclamations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .reclamations li { padding: .7rem .85rem; border: 1px solid var(--esco-bordure); border-radius: 6px; }
+.reclamations li { transition: background .15s, border-color .15s; }
+.reclamations li:is(:hover, :focus-within) { border-color: var(--esco-bordure-champ); background: var(--esco-fond); }
 .reclamation-haut { display: flex; justify-content: space-between; gap: .75rem; }
 .reclamation-etat { display: flex; flex: none; align-items: center; align-self: flex-start; gap: .4rem; }
 .reclamation-etat .etiquette { border: 1px solid var(--esco-bordure-champ); }
@@ -918,6 +920,8 @@ html {
         border-top: 1px solid var(--esco-bordure);
     }
     .table-retards td { padding: 0; border: 0; }
+    .table-retards .ligne-cliquable:is(:hover, :focus-within) { background: var(--esco-fond); }
+    .table-retards.table-cliquable .ligne-cliquable:is(:hover, :focus-within) > td { background: none; }   /* un seul fond pour le bloc */
     .table-retards td:nth-child(1) { grid-area: 1 / 1; }
     .table-retards td:nth-child(2) { grid-area: 3 / 1; }
     .table-retards td:nth-child(3) { grid-area: 2 / 1 / 3 / 3; }
@@ -1121,8 +1125,8 @@ html {
     background: #e8f0ff;
 }
 
-/* ---------- Historique : une ligne ouvre le détail de la demande (ESCO-41) ---------- */
-.table-cliquable .ligne-cliquable { position: relative; cursor: pointer; }
+/* ---------- Historique et dashboard : une ligne ouvre le détail (ESCO-41, ESCO-40) ---------- */
+.ligne-cliquable { position: relative; cursor: pointer; }
 .table-cliquable .ligne-cliquable:hover > td,
 .table-cliquable .ligne-cliquable:focus-within > td { background: var(--esco-fond); }
 .lien-demande { color: var(--esco-marine); text-decoration: none; }
