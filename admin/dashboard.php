@@ -9,7 +9,8 @@
  *   1. nombre de demandes Acceptées, Refusées et En attente (dont en retard) ;
  *   2. demandes en retard et réclamations ouvertes ;
  *   3. répartition par type de document et par service.
- * Un clic sur un indicateur ouvre la liste correspondante. Lecture seule.
+ * Un clic sur un indicateur ouvre la liste correspondante ; un clic sur une demande en retard ou
+ * une réclamation ouverte ouvre son détail (ESCO-40). Lecture seule.
  */
 require_once __DIR__ . '/../config/init.php';
 
@@ -37,6 +38,14 @@ $listes = [
     'en_retard'    => url($estAdministrateur ? 'admin/relances.php' : 'admin/demandes.php'),
     'reclamations' => url($estAdministrateur ? 'admin/relances.php' : 'admin/reclamations.php'),
 ];
+
+// ---------- Détail ouvert par un clic sur une ligne (ESCO-40) ----------
+$adresseDemande = fn(string $numero): string => url('admin/demande.php') . '?numero=' . urlencode($numero) . '&depuis=dashboard';
+// L'agent ouvre la réclamation, avec la demande liée et sa zone de réponse. L'administrateur
+// ne répond pas aux réclamations (RG-18) : il ouvre la demande concernée.
+$adresseReclamation = fn(array $r): string => $estAdministrateur
+    ? $adresseDemande($r['numero_suivi'])
+    : url('admin/reclamations.php') . '?numero=' . urlencode($r['numero']);
 
 /** Part d'un nombre dans le total, en pourcentage arrondi */
 $part = fn(int $nombre, int $total): int => $total > 0 ? (int) round(100 * $nombre / $total) : 0;
@@ -199,7 +208,7 @@ require __DIR__ . '/../templates/header.php';
             <?php if (!$enRetard): ?>
                 <p class="panneau-vide">Aucune demande en retard.</p>
             <?php else: ?>
-                <table class="table-retards">
+                <table class="table-retards table-cliquable">
                     <thead>
                         <tr>
                             <th>Étudiant</th>
@@ -211,7 +220,7 @@ require __DIR__ . '/../templates/header.php';
                     </thead>
                     <tbody>
                         <?php foreach ($enRetard as $d): ?>
-                            <tr>
+                            <tr class="ligne-cliquable">
                                 <td>
                                     <div class="etudiant">
                                         <span class="initiales" aria-hidden="true"><?= e($initiales($d['etudiant'])) ?></span>
@@ -222,7 +231,8 @@ require __DIR__ . '/../templates/header.php';
                                         </div>
                                     </div>
                                 </td>
-                                <td><span class="numero"><?= e($d['numero_suivi']) ?></span></td>
+                                <td><a class="numero lien-demande stretched-link" href="<?= e($adresseDemande($d['numero_suivi'])) ?>"
+                                       title="Voir le détail de la demande"><?= e($d['numero_suivi']) ?></a></td>
                                 <td>
                                     <?= e($d['type_document']) ?>
                                     <?php if ($service === null): ?><small><?= e($d['service']) ?></small><?php endif; ?>
@@ -296,9 +306,10 @@ require __DIR__ . '/../templates/header.php';
             <?php else: ?>
                 <ul class="reclamations">
                     <?php foreach ($reclamations as $r): ?>
-                        <li>
+                        <li class="ligne-cliquable">
                             <div class="reclamation-haut">
-                                <strong><?= e($r['objet']) ?></strong>
+                                <strong><a class="lien-demande stretched-link" href="<?= e($adresseReclamation($r)) ?>"
+                                           title="<?= $estAdministrateur ? 'Voir le détail de la demande' : 'Voir le détail de la réclamation' ?>"><?= e($r['objet']) ?></a></strong>
                                 <span class="reclamation-etat">
                                     <span class="numero"><?= e($r['numero']) ?></span>
                                     <span class="etiquette">Ouverte</span>
