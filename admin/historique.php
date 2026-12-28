@@ -78,66 +78,74 @@ require __DIR__ . '/../templates/header.php';
 ?>
 
 <div class="mb-4">
-    <h1 class="h2 mb-1">Historique des demandes</h1>
+    <h1 class="titre-page mb-1">Historique des demandes</h1>
     <p class="text-secondary mb-0">
         Demandes acceptées ou refusées<?= $moi['service'] !== null ? ' par votre service' : '' ?>,
         de la plus récemment traitée à la plus ancienne.
     </p>
 </div>
 
-<form class="carte filtres mb-4" method="get" action="<?= url('admin/historique.php') ?>" novalidate>
-    <div class="row g-3 align-items-end">
-        <div class="col-md-6 col-lg-3">
+<div class="panneau">
+    <!-- Les résultats se mettent à jour pendant la saisie (assets/js/recherche.js).
+         Sans JavaScript, le bouton « Filtrer » apparaît et le formulaire fonctionne comme avant. -->
+    <form class="filtres" id="filtres" method="get" action="<?= url('admin/historique.php') ?>" novalidate>
+        <div class="filtres-recherche">
             <label for="etudiant" class="form-label">Étudiant</label>
-            <input type="search" class="form-control" id="etudiant" name="etudiant" value="<?= e($filtres['etudiant']) ?>"
-                   placeholder="Nom, N° Apogée ou email" maxlength="100">
+            <div class="champ-icone">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" class="form-control" id="etudiant" name="etudiant" value="<?= e($filtres['etudiant']) ?>"
+                       placeholder="Nom, N° Apogée ou email" maxlength="100">
+            </div>
         </div>
-        <div class="col-md-6 col-lg-3">
+        <div>
             <label for="type" class="form-label">Document</label>
-            <select class="form-select" id="type" name="type">
-                <option value="">Tous les documents</option>
-                <?php foreach ($types as $code => $libelle): ?>
-                    <option value="<?= e($code) ?>"<?= $filtres['type'] === $code ? ' selected' : '' ?>><?= e($libelle) ?></option>
-                <?php endforeach; ?>
-            </select>
+            <div class="champ-icone">
+                <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+                <select class="form-select" id="type" name="type">
+                    <option value="">Tous les documents</option>
+                    <?php foreach ($types as $code => $libelle): ?>
+                        <option value="<?= e($code) ?>"<?= $filtres['type'] === $code ? ' selected' : '' ?>><?= e($libelle) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
         </div>
-        <div class="col-md-4 col-lg-2">
+        <div>
             <label for="statut" class="form-label">Statut</label>
-            <select class="form-select" id="statut" name="statut">
-                <option value="">Tous</option>
-                <?php foreach ($statuts as $code => $libelle): ?>
-                    <option value="<?= e($code) ?>"<?= $filtres['statut'] === $code ? ' selected' : '' ?>><?= e($libelle) ?></option>
-                <?php endforeach; ?>
-            </select>
+            <div class="champ-icone">
+                <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i>
+                <select class="form-select" id="statut" name="statut">
+                    <option value="">Tous</option>
+                    <?php foreach ($statuts as $code => $libelle): ?>
+                        <option value="<?= e($code) ?>"<?= $filtres['statut'] === $code ? ' selected' : '' ?>><?= e($libelle) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
         </div>
-        <div class="col-6 col-md-4 col-lg-2">
+        <div>
             <label for="du" class="form-label">Traitée du</label>
             <input type="date" class="form-control<?= $erreurPeriode ? ' is-invalid' : '' ?>" id="du" name="du" value="<?= e($filtres['du']) ?>">
         </div>
-        <div class="col-6 col-md-4 col-lg-2">
+        <div>
             <label for="au" class="form-label">au</label>
             <input type="date" class="form-control<?= $erreurPeriode ? ' is-invalid' : '' ?>" id="au" name="au" value="<?= e($filtres['au']) ?>">
         </div>
-    </div>
-    <?php if ($erreurPeriode): ?>
-        <div class="invalid-feedback d-block"><?= e($erreurPeriode) ?></div>
-    <?php endif; ?>
-    <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
-        <button type="submit" class="btn btn-primary">Filtrer</button>
-        <?php if ($filtreActif): ?>
-            <a href="<?= url('admin/historique.php') ?>">Effacer les filtres</a>
-        <?php endif; ?>
-    </div>
-</form>
+        <div class="filtres-actions" id="filtres-actions">
+            <button type="submit" class="btn btn-primary filtres-envoyer"><i class="fa-solid fa-filter me-2" aria-hidden="true"></i>Filtrer</button>
+            <?php if ($filtreActif): ?>
+                <a class="btn btn-discret" id="filtres-effacer" href="<?= url('admin/historique.php') ?>"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Effacer les filtres</a>
+            <?php endif; ?>
+        </div>
+        <div class="filtres-erreur" id="filtres-erreur" role="alert"><?php if ($erreurPeriode): ?><div class="invalid-feedback d-block"><?= e($erreurPeriode) ?></div><?php endif; ?></div>
+    </form>
 
-<div class="carte">
-    <p class="small text-secondary mb-3">
+    <p class="small text-secondary mb-3" id="resultats-nombre" role="status">
         <?= $resultat['total'] ?> demande<?= $resultat['total'] > 1 ? 's' : '' ?> traitée<?= $resultat['total'] > 1 ? 's' : '' ?>
         <?= $filtreActif ? ' correspondant aux filtres' : '' ?>
         <?php if ($resultat['lignes']): ?> · cliquez sur une demande pour voir son détail<?php endif; ?>
     </p>
 
-    <div class="table-responsive">
+    <div id="resultats">
+    <div class="table-responsive tableau">
         <table class="table align-middle mb-0 table-cliquable">
             <thead>
                 <tr>
@@ -154,7 +162,8 @@ require __DIR__ . '/../templates/header.php';
             <tbody>
             <?php if (!$resultat['lignes']): ?>
                 <tr>
-                    <td colspan="<?= $moi['service'] === null ? 8 : 7 ?>" class="text-secondary">
+                    <td colspan="<?= $moi['service'] === null ? 8 : 7 ?>" class="text-center text-secondary py-5">
+                        <i class="fa-solid fa-inbox tableau-vide" aria-hidden="true"></i>
                         <?= $filtreActif ? 'Aucune demande traitée ne correspond à ces filtres.' : 'Aucune demande traitée pour le moment.' ?>
                     </td>
                 </tr>
@@ -191,12 +200,15 @@ require __DIR__ . '/../templates/header.php';
     <?php if ($pages > 1): ?>
         <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Pages de l'historique">
             <a class="btn btn-contour btn-sm<?= $page <= 1 ? ' disabled' : '' ?>"
-               href="<?= $page > 1 ? e($adressePage($page - 1)) : '#' ?>"<?= $page <= 1 ? ' aria-disabled="true"' : '' ?>>← Précédente</a>
+               href="<?= $page > 1 ? e($adressePage($page - 1)) : '#' ?>"<?= $page <= 1 ? ' aria-disabled="true"' : '' ?>><i class="fa-solid fa-chevron-left" aria-hidden="true"></i>Précédente</a>
             <span class="small text-secondary">Page <?= $page ?> sur <?= $pages ?></span>
             <a class="btn btn-contour btn-sm<?= $page >= $pages ? ' disabled' : '' ?>"
-               href="<?= $page < $pages ? e($adressePage($page + 1)) : '#' ?>"<?= $page >= $pages ? ' aria-disabled="true"' : '' ?>>Suivante →</a>
+               href="<?= $page < $pages ? e($adressePage($page + 1)) : '#' ?>"<?= $page >= $pages ? ' aria-disabled="true"' : '' ?>>Suivante <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
         </nav>
     <?php endif; ?>
+    </div>
 </div>
+
+<script defer src="<?= url('assets/js/recherche.js') ?>"></script>
 
 <?php require __DIR__ . '/../templates/footer.php'; ?>

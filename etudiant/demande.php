@@ -268,8 +268,8 @@ $titre = 'Faire une demande';
 require __DIR__ . '/../templates/header.php';
 ?>
 
-<div class="row justify-content-center py-lg-3">
-    <div class="col-lg-9 col-xl-8">
+<div class="row justify-content-center g-4 g-xl-5 py-lg-3">
+    <div class="col-lg-9 col-xl-7">
         <div class="carte">
             <h1 class="carte-titre">Faire une demande</h1>
             <p class="carte-texte">
@@ -468,6 +468,16 @@ require __DIR__ . '/../templates/header.php';
             </form>
         </div>
     </div>
+    <aside class="col-lg-9 col-xl-5">
+        <div class="etapes-cote">
+            <h2>Étapes d’une demande</h2>
+            <?php require __DIR__ . '/../templates/etapes.php'; ?>
+        </div>
+    </aside>
 </div>
+
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"
+        integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+<script defer src="<?= url('assets/js/etapes.js') ?>"></script>
 
 <?php require __DIR__ . '/../templates/footer.php'; ?>

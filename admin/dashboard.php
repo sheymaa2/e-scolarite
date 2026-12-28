@@ -27,10 +27,6 @@ $estAdministrateur = $moi['profil'] === Personnel::PROFIL_ADMIN;
     'delaiRetard'  => $delaiRetard,
 ] = Statistiques::calculer($service);
 
-// Les barres sont à l'échelle du plus gros document / service : on compare les volumes d'un coup d'œil
-$maxType    = max([1, ...array_column($types, 'total')]);
-$maxService = max([1, ...array_column($services, 'total')]);
-
 // ---------- Listes ouvertes par un clic ----------
 // Les listes « en retard » et « réclamations » de l'administrateur sont sur la page Relances ;
 // celles de l'agent sur ses pages Demandes et Réclamations.
@@ -48,217 +44,280 @@ $part = fn(int $nombre, int $total): int => $total > 0 ? (int) round(100 * $nomb
 /** « 1 demande », « 3 demandes » */
 $pluriel = fn(int $n, string $mot): string => $n . ' ' . $mot . ($n > 1 ? 's' : '');
 
-/** Barre de répartition verte / rouge / orange */
-$barre = function (array $c, int $base, string $classe = '') use ($part): string {
-    $html = '<div class="barre' . $classe . '" aria-hidden="true">';
-    foreach (['acceptees' => 'v', 'refusees' => 'r', 'en_attente' => 'o'] as $cle => $couleur) {
-        if ((int) $c[$cle] > 0) {
-            $html .= '<span class="' . $couleur . '" style="width:' . $part((int) $c[$cle], $base) . '%"></span>';
-        }
+/** Initiales d'un étudiant : « Sara Alami » donne « SA » */
+$initiales = function (string $nom): string {
+    $mots = array_slice(preg_split('/\s+/', trim($nom)), 0, 2);
+    return mb_strtoupper(implode('', array_map(fn($mot) => mb_substr($mot, 0, 1), $mots)));
+};
+
+// Icône de chaque statut, la même que sur les étiquettes des autres pages
+$icones = ['acceptees' => 'circle-check', 'en_attente' => 'clock', 'refusees' => 'circle-xmark'];
+
+// Les trois statuts, toujours dans cet ordre et avec la même couleur dans toute la page
+$statuts = ['acceptees' => 'Acceptées', 'en_attente' => 'En attente', 'refusees' => 'Refusées'];
+
+/** Légende des couleurs */
+$legende = function () use ($statuts): string {
+    $html = '<div class="legende-statuts">';
+    foreach ($statuts as $cle => $libelle) {
+        $html .= '<span><i class="point plein-' . $cle . '"></i>' . $libelle . '</span>';
     }
     return $html . '</div>';
 };
 
-$cartes = [
-    'acceptees'  => ['Acceptées', 'statut-acceptee', 'c-acceptee'],
-    'refusees'   => ['Refusées', 'statut-refusee', 'c-refusee'],
-    'en_attente' => ['En attente', 'statut-en-attente', 'c-attente'],
-];
+/** Les trois nombres d'un document ou d'un service, avec leur point de couleur */
+$nombres = function (array $chiffres) use ($statuts): string {
+    $html = '<p>';
+    foreach ($statuts as $cle => $libelle) {
+        $html .= '<span class="nombre" title="' . $libelle . '"><i class="point plein-' . $cle . '"></i>'
+            . '<span class="visually-hidden">' . $libelle . ' : </span>' . (int) $chiffres[$cle] . '</span> ';
+    }
+    return $html . '</p>';
+};
+
+/** Graduations entières de 0 jusqu'au-dessus de la plus grande valeur (4 ou 5 au plus) */
+$graduations = function (array $valeurs): array {
+    $max = max([1, ...$valeurs]);
+    $pas = (int) ceil($max / 4);
+    return range(0, $pas * (int) ceil($max / $pas), $pas);
+};
+
+/** Axe vertical d'un graphique : une ligne et un nombre par graduation */
+$axe = function (array $graduations): string {
+    $html = '<div class="graphique-axe" aria-hidden="true">';
+    foreach ($graduations as $valeur) {
+        $html .= '<i style="bottom:' . 100 * $valeur / end($graduations) . '%"><span>' . $valeur . '</span></i>';
+    }
+    return $html . '</div>';
+};
+
+/** Demi-cercle du total : un trait par statut, de longueur proportionnelle au nombre de demandes */
+$demiCercle = function (array $totaux) use ($statuts): string {
+    $total    = (int) $totaux['total'];
+    $trace    = 'M14 100A86 86 0 0 1 186 100';            // demi-cercle de rayon 86
+    $longueur = M_PI * 86;
+    $presents = array_filter(array_keys($statuts), fn($cle) => $totaux[$cle] > 0);
+    $espace   = count($presents) > 1 ? 3 : 0;             // petit vide entre deux statuts
+    $debut    = 0;
+    $traits   = $total === 0 ? '<path class="trait-vide" d="' . $trace . '"/>' : '';
+    foreach ($presents as $cle) {
+        $part    = $longueur * $totaux[$cle] / $total;
+        // Pointillé : rien jusqu'au début du statut, puis un trait de la bonne longueur
+        $traits .= '<path class="trait-' . $cle . '" d="' . $trace . '" stroke-dasharray="0 '
+            . round($debut + $espace / 2, 2) . ' ' . round($part - $espace, 2) . ' 999"'
+            . ' data-bulle="' . $statuts[$cle] . ' : ' . (int) $totaux[$cle] . '"/>';
+        $debut  += $part;
+    }
+    $mot = $total > 1 ? 'demandes' : 'demande';
+    return '<svg class="demi-cercle" viewBox="0 0 200 106" role="img" aria-label="' . $total . ' ' . $mot . ' au total">'
+        . $traits
+        . '<text x="100" y="80" class="demi-cercle-nombre">' . $total . '</text>'
+        . '<text x="100" y="99" class="demi-cercle-texte">' . $mot . ' au total</text></svg>';
+};
+
+$graduationsTypes    = $graduations(array_column($types, 'total'));
+$graduationsServices = $graduations(array_column($services, 'total'));
+
+// Le document le plus demandé est mis en avant au chargement
+$totauxTypes = array_column($types, 'total');
+$plusDemande = $totauxTypes && max($totauxTypes) > 0 ? array_search(max($totauxTypes), $totauxTypes) : null;
 
 $titre  = 'Dashboard';
 $espace = 'admin';
 require __DIR__ . '/../templates/header.php';
 ?>
 
-<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-    <div>
-        <h1 class="h2 mb-1">Dashboard</h1>
-        <p class="text-secondary mb-0">
-            <?= $service === null ? 'Activité de tous les services' : 'Activité de votre service' ?>
-            · <?= $pluriel($totaux['total'], 'demande') ?> au total.
-        </p>
-    </div>
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <span class="situation">Situation au <?= date('d/m/Y à H:i') ?></span>
-    </div>
+<div class="tdb">
+<div class="tdb-titre">
+    <h1>Dashboard</h1>
+    <p>
+        <?= $service === null ? 'Activité de tous les services' : 'Activité de votre service' ?>
+        · Situation au <?= date('d/m/Y à H:i') ?>
+    </p>
 </div>
 
-<!-- 1. Les trois chiffres -->
-<div class="row g-4 mb-4">
-    <?php foreach ($cartes as $cle => [$libelle, $badge, $couleur]): ?>
-        <div class="col-md-4">
-            <a class="carte chiffre <?= $couleur ?> h-100" href="<?= e($listes[$cle]) ?>">
-                <span class="badge statut <?= $badge ?>"><?= $libelle ?></span>
-                <span class="chiffre-valeur"><?= $totaux[$cle] ?></span>
-                <span class="chiffre-part">
-                    <?= $part($totaux[$cle], $totaux['total']) ?> % des demandes
-                    <?php if ($cle === 'en_attente' && $enRetard): ?>
-                        · <span class="texte-retard">dont <?= count($enRetard) ?> en retard</span>
-                    <?php endif; ?>
-                </span>
-                <span class="jauge"><span style="width:<?= $part($totaux[$cle], $totaux['total']) ?>%"></span></span>
-                <span class="lien-liste">Voir la liste →</span>
-            </a>
+<div class="tdb-grille">
+    <div class="tdb-colonne">
+
+        <!-- 1. Les trois chiffres : toute la carte ouvre la liste -->
+        <div class="cartes-statut">
+            <?php foreach ($statuts as $cle => $libelle): ?>
+                <?php $pourcentage = $part($totaux[$cle], $totaux['total']); ?>
+                <a class="carte-statut fond-<?= $cle ?>" href="<?= e($listes[$cle]) ?>">
+                    <span class="carte-statut-haut">
+                        <span><i class="fa-solid fa-<?= $icones[$cle] ?> me-2 icone-<?= $cle ?>" aria-hidden="true"></i><?= $libelle ?></span>
+                        <span class="dixiemes" aria-hidden="true">
+                            <?php for ($i = 1; $i <= 10; $i++): ?><i class="plein-<?= $cle ?><?= $i <= round($pourcentage / 10) ? ' allume' : '' ?>"></i><?php endfor; ?>
+                        </span>
+                    </span>
+                    <span class="carte-statut-nombre"><?= $totaux[$cle] ?></span>
+                    <span class="etiquettes">
+                        <span class="etiquette"><?= $pourcentage ?> %<span class="visually-hidden"> des demandes</span></span>
+                        <?php if ($cle === 'en_attente' && $enRetard): ?>
+                            <span class="etiquette retard">dont <?= count($enRetard) ?> en retard</span>
+                        <?php endif; ?>
+                    </span>
+                </a>
+            <?php endforeach; ?>
         </div>
-    <?php endforeach; ?>
-</div>
 
-<!-- 2. Ce qui demande une action -->
-<div class="row g-4 mb-4">
-    <div class="col-lg-6">
-        <div class="carte h-100">
-            <div class="carte-entete">
-                <h2>Demandes en retard <span class="compteur compteur-rouge"><?= count($enRetard) ?></span></h2>
-                <a href="<?= e($listes['en_retard']) ?>" class="lien-liste">Voir tout →</a>
+        <!-- 2. Répartition par type de document -->
+        <section class="panneau">
+            <header>
+                <h2><i class="fa-solid fa-file-lines me-2 icone-titre" aria-hidden="true"></i>Répartition par type de document</h2>
+                <?= $legende() ?>
+            </header>
+            <div class="graphique">
+                <div class="graphique-zone">
+                    <?= $axe($graduationsTypes) ?>
+                    <div class="graphique-colonnes" id="colonnes-types">
+                        <?php foreach ($types as $i => $t): ?>
+                            <div class="colonne<?= $i === $plusDemande ? ' choisie' : '' ?>">
+                                <span class="colonne-valeur"><?= (int) $t['total'] ?><span class="colonne-mot"> <?= $t['total'] > 1 ? 'demandes' : 'demande' ?></span></span>
+                                <div class="colonne-barre" style="height:<?= 100 * $t['total'] / end($graduationsTypes) ?>%"></div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <div class="graphique-noms">
+                    <?php foreach ($types as $t): ?>
+                        <div>
+                            <strong><?= e($t['libelle']) ?></strong>
+                            <?= $nombres($t) ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
+        </section>
+
+        <!-- 3. Demandes en retard -->
+        <section class="panneau">
+            <header>
+                <h2><i class="fa-solid fa-triangle-exclamation me-2 icone-titre" aria-hidden="true"></i>Demandes en retard <span><?= count($enRetard) ?></span></h2>
+                <a href="<?= e($listes['en_retard']) ?>">Voir tout</a>
+            </header>
             <?php if (!$enRetard): ?>
-                <p class="text-secondary mb-0">Aucune demande en retard.</p>
+                <p class="panneau-vide">Aucune demande en retard.</p>
             <?php else: ?>
-                <div class="liste">
-                    <?php foreach ($enRetard as $d): ?>
-                        <div class="ligne">
-                            <div class="ligne-principal">
-                                <div class="ligne-numero"><?= e($d['numero_suivi']) ?></div>
-                                <div class="ligne-detail"><?= e($d['etudiant']) ?> · <?= e($d['type_document']) ?></div>
-                                <?php if ($service === null): ?>
-                                    <div class="ligne-detail"><?= e($d['service']) ?></div>
-                                <?php endif; ?>
-                                <?php if ($d['reclamation_ouverte']): ?><span class="mention">Réclamation ouverte</span><?php endif; ?>
-                                <?php if ($d['relancee']): ?><span class="mention mention-relancee">Relancée</span><?php endif; ?>
-                            </div>
-                            <div class="ligne-droite">
-                                <div class="texte-retard"><?= $d['jours'] ?> jours ouvrables</div>
-                                <div class="petit">déposée le <?= e(date('d/m/Y', strtotime($d['date_depot']))) ?></div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-            <p class="ligne-detail mt-3 mb-0">
-                Une demande est en retard après <?= $delaiRetard ?> jours ouvrables en attente.
-            </p>
-        </div>
-    </div>
-
-    <div class="col-lg-6">
-        <div class="carte h-100">
-            <div class="carte-entete">
-                <h2>Réclamations ouvertes <span class="compteur compteur-bleu"><?= count($reclamations) ?></span></h2>
-                <a href="<?= e($listes['reclamations']) ?>" class="lien-liste">Voir tout →</a>
-            </div>
-            <?php if (!$reclamations): ?>
-                <p class="text-secondary mb-0">Aucune réclamation ouverte.</p>
-            <?php else: ?>
-                <div class="liste">
-                    <?php foreach ($reclamations as $r): ?>
-                        <div class="ligne">
-                            <div class="ligne-principal">
-                                <div class="ligne-detail"><?= e($r['numero']) ?> · <?= e($r['numero_suivi']) ?></div>
-                                <div class="ligne-objet"><?= e($r['objet']) ?></div>
-                                <div class="ligne-detail"><?= e($r['etudiant']) ?> · <?= e($r['type_document']) ?></div>
-                            </div>
-                            <div class="ligne-droite">
-                                <span class="badge statut statut-ouverte">Ouverte</span>
-                                <div class="petit mt-1">reçue le <?= e(date('d/m/Y', strtotime($r['date_depot']))) ?></div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-            <p class="ligne-detail mt-3 mb-0">Le service concerné répond à l'étudiant par email.</p>
-        </div>
-    </div>
-</div>
-
-<!-- 3. Répartition -->
-<div class="row g-4">
-    <div class="<?= $service === null ? 'col-lg-7' : 'col-12' ?>">
-        <div class="carte h-100">
-            <div class="carte-entete flex-wrap">
-                <h2>Répartition par type de document</h2>
-                <div class="legende">
-                    <span><i class="v"></i>Acceptées</span>
-                    <span><i class="r"></i>Refusées</span>
-                    <span><i class="o"></i>En attente</span>
-                </div>
-            </div>
-            <div class="liste table-responsive">
-                <table class="tableau">
+                <table class="table-retards">
                     <thead>
                         <tr>
+                            <th>Étudiant</th>
+                            <th>Demande</th>
                             <th>Document</th>
-                            <th class="nb" title="Acceptées">Acc.</th>
-                            <th class="nb" title="Refusées">Ref.</th>
-                            <th class="nb" title="En attente">Att.</th>
-                            <th class="total">Total</th>
+                            <th>Déposée le</th>
+                            <th>En attente depuis</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($types as $t): ?>
+                        <?php foreach ($enRetard as $d): ?>
                             <tr>
                                 <td>
-                                    <div class="doc-nom"><?= e($t['libelle']) ?></div>
-                                    <?php if ($service === null): ?><div class="doc-service"><?= e($t['service']) ?></div><?php endif; ?>
-                                    <?= $barre($t, $maxType) ?>
+                                    <div class="etudiant">
+                                        <span class="initiales" aria-hidden="true"><?= e($initiales($d['etudiant'])) ?></span>
+                                        <div>
+                                            <strong><?= e($d['etudiant']) ?></strong>
+                                            <?php if ($d['reclamation_ouverte']): ?><small>Réclamation ouverte</small><?php endif; ?>
+                                            <?php if ($d['relancee']): ?><small>Relancée</small><?php endif; ?>
+                                        </div>
+                                    </div>
                                 </td>
-                                <td class="nb txt-v"><?= (int) $t['acceptees'] ?></td>
-                                <td class="nb txt-r"><?= (int) $t['refusees'] ?></td>
-                                <td class="nb txt-o"><?= (int) $t['en_attente'] ?></td>
-                                <td class="total"><?= (int) $t['total'] ?></td>
+                                <td><span class="numero"><?= e($d['numero_suivi']) ?></span></td>
+                                <td>
+                                    <?= e($d['type_document']) ?>
+                                    <?php if ($service === null): ?><small><?= e($d['service']) ?></small><?php endif; ?>
+                                </td>
+                                <td><?= e(date('d/m/Y', strtotime($d['date_depot']))) ?></td>
+                                <td><span class="retard"><i class="point"></i><?= $d['jours'] ?> jours</span><small>ouvrables</small></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
-                    <tfoot>
-                        <tr>
-                            <td>Total</td>
-                            <td class="nb txt-v"><?= $totaux['acceptees'] ?></td>
-                            <td class="nb txt-r"><?= $totaux['refusees'] ?></td>
-                            <td class="nb txt-o"><?= $totaux['en_attente'] ?></td>
-                            <td class="total"><?= $totaux['total'] ?></td>
-                        </tr>
-                    </tfoot>
                 </table>
-            </div>
-        </div>
+            <?php endif; ?>
+            <p class="panneau-note">Une demande est en retard après <?= $delaiRetard ?> jours ouvrables en attente.</p>
+        </section>
     </div>
 
-    <?php if ($service === null): ?>
-        <div class="col-lg-5">
-            <div class="carte h-100 d-flex flex-column">
-                <div class="carte-entete">
-                    <h2>Répartition par service</h2>
-                </div>
-                <div class="d-flex flex-column flex-grow-1 gap-3">
-                    <?php foreach ($services as $s): ?>
-                        <div class="bloc-service">
-                            <div class="d-flex justify-content-between align-items-start gap-3">
-                                <div>
-                                    <div class="service-nom"><?= e($s['nom']) ?></div>
-                                    <div class="doc-service"><?= e(implode(', ', $s['documents'])) ?></div>
+    <div class="tdb-colonne">
+
+        <!-- 4. Total des demandes -->
+        <section class="panneau panneau-total">
+            <?= $demiCercle($totaux) ?>
+            <?= $legende() ?>
+        </section>
+
+        <!-- 5. Répartition par service : administrateur seulement -->
+        <?php if ($service === null): ?>
+            <section class="panneau panneau-services">
+                <header><h2><i class="fa-solid fa-building-columns me-2 icone-titre" aria-hidden="true"></i>Répartition par service</h2></header>
+                <div class="graphique">
+                    <div class="graphique-zone">
+                        <?= $axe($graduationsServices) ?>
+                        <div class="graphique-colonnes">
+                            <?php foreach ($services as $s): ?>
+                                <div class="colonne">
+                                    <span class="colonne-valeur"><?= $s['total'] ?></span>
+                                    <div class="colonne-pile" style="height:<?= 100 * $s['total'] / end($graduationsServices) ?>%">
+                                        <?php foreach ($statuts as $cle => $libelle): ?>
+                                            <?php if ($s[$cle] > 0): ?><span class="plein-<?= $cle ?>" style="flex:<?= (int) $s[$cle] ?>" data-bulle="<?= $libelle ?> : <?= (int) $s[$cle] ?>"></span><?php endif; ?>
+                                        <?php endforeach; ?>
+                                    </div>
                                 </div>
-                                <div class="text-end">
-                                    <div class="service-total"><?= $s['total'] ?></div>
-                                    <div class="doc-service"><?= $s['total'] > 1 ? 'demandes' : 'demande' ?></div>
-                                </div>
-                            </div>
-                            <?= $barre($s, $maxService, ' barre-large') ?>
-                            <div class="service-chiffres">
-                                <span><b class="txt-v"><?= $s['acceptees'] ?></b> <?= $s['acceptees'] > 1 ? 'acceptées' : 'acceptée' ?></span>
-                                <span><b class="txt-r"><?= $s['refusees'] ?></b> <?= $s['refusees'] > 1 ? 'refusées' : 'refusée' ?></span>
-                                <span><b class="txt-o"><?= $s['en_attente'] ?></b> en attente</span>
-                            </div>
-                            <div class="service-alertes">
-                                <span class="<?= $s['en_retard'] ? 'texte-retard' : '' ?>"><?= $s['en_retard'] ?> en retard</span>
-                                <span class="<?= $s['reclamations'] ? 'texte-reclamation' : '' ?>">
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <div class="graphique-noms">
+                        <?php foreach ($services as $s): ?>
+                            <div>
+                                <strong><?= e($s['nom']) ?></strong>
+                                <p><?= e(implode(', ', $s['documents'])) ?></p>
+                                <?= $nombres($s) ?>
+                                <p>
+                                    <span class="<?= $s['en_retard'] ? 'retard' : '' ?>"><?= $s['en_retard'] ?> en retard</span><br>
                                     <?= $pluriel($s['reclamations'], 'réclamation') ?> <?= $s['reclamations'] > 1 ? 'ouvertes' : 'ouverte' ?>
+                                </p>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </section>
+        <?php endif; ?>
+
+    <?php if ($service === null): ?></div><?php endif; /* administrateur : les réclamations prennent toute la largeur */ ?>
+
+        <!-- 6. Réclamations ouvertes -->
+        <section class="panneau panneau-reclamations">
+            <header>
+                <h2><i class="fa-solid fa-comment-dots me-2 icone-titre" aria-hidden="true"></i>Réclamations ouvertes <span><?= count($reclamations) ?></span></h2>
+                <a href="<?= e($listes['reclamations']) ?>">Voir tout</a>
+            </header>
+            <?php if (!$reclamations): ?>
+                <p class="panneau-vide">Aucune réclamation ouverte.</p>
+            <?php else: ?>
+                <ul class="reclamations">
+                    <?php foreach ($reclamations as $r): ?>
+                        <li>
+                            <div class="reclamation-haut">
+                                <strong><?= e($r['objet']) ?></strong>
+                                <span class="reclamation-etat">
+                                    <span class="numero"><?= e($r['numero']) ?></span>
+                                    <span class="etiquette">Ouverte</span>
                                 </span>
                             </div>
-                        </div>
+                            <small><?= e($r['etudiant']) ?>, <?= e($r['type_document']) ?></small>
+                            <small><?= e($r['numero_suivi']) ?>, reçue le <?= e(date('d/m/Y', strtotime($r['date_depot']))) ?></small>
+                        </li>
                     <?php endforeach; ?>
-                </div>
-            </div>
-        </div>
-    <?php endif; ?>
+                </ul>
+            <?php endif; ?>
+            <p class="panneau-note">Le service concerné répond à l'étudiant par email.</p>
+        </section>
+
+    <?php if ($service !== null): ?></div><?php endif; ?>
 </div>
+</div>
+
+<div class="bulle" id="bulle" aria-hidden="true"></div>
+<script defer src="<?= url('assets/js/dashboard.js') ?>"></script>
 
 <?php require __DIR__ . '/../templates/footer.php'; ?>

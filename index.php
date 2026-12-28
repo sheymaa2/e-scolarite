@@ -10,40 +10,45 @@ $pleineLargeur = true; // le bandeau bleu occupe toute la largeur
 require __DIR__ . '/templates/header.php';
 
 $documents = ['Attestation de scolarité', 'Attestation de réussite', 'Relevé de notes', 'Convention de stage'];
-
-$etapes = [
-    ['Je remplis le formulaire', 'Email, N° Apogée, CIN et le document souhaité.'],
-    ['Je confirme par email', 'Le lien est valable 24 h ; je reçois mon numéro de suivi.'],
-    ['Le service traite ma demande', "Il l'accepte, ou la refuse avec un motif."],
-    ['Je reçois la réponse par email', 'Le document en PDF, ou le motif du refus.'],
-];
 ?>
 
-<section class="bandeau">
-    <div class="container">
-        <span class="bandeau-badge">Université Abdelmalek Essaâdi · ENSA Tétouan</span>
-        <h1 class="bandeau-titre">Vos documents administratifs,<br>en quelques clics.</h1>
+<!-- La piste est plus haute que l'écran : le bandeau y reste fixe pendant que les feuilles s'éparpillent -->
+<div class="bandeau-piste" id="piste">
+<section class="bandeau" id="bandeau">
+    <!-- Les éléments animés sont masqués seulement si JavaScript fonctionne (voir accueil.js) -->
+    <script>
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('accueil-anime', 'accueil-tenu');
+        }
+    </script>
+
+    <div class="container bandeau-presentation">
+        <h1 class="bandeau-titre">Documents administratifs</h1>
         <p class="bandeau-texte">
+            <strong>e-Scolarité</strong> est la plateforme du service de scolarité de l’ENSA Tétouan.
             Demandez une attestation, un relevé de notes ou une convention de stage,
-            puis suivez son traitement en ligne, sans passer par le guichet.
+            puis suivez son traitement en ligne.
         </p>
-        <ul class="bandeau-points">
-            <?php foreach (['Sans déplacement', 'Suivi de chaque demande', 'Document reçu par email'] as $point): ?>
-                <li>
-                    <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                    <?= e($point) ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
+    </div>
+
+    <!-- Un calque par objet, rendus dans Blender avec la même caméra : superposés, ils forment la scène -->
+    <div class="scene" id="scene" role="img" aria-label="Les quatre documents : <?= e(implode(', ', $documents)) ?>">
+        <?php foreach (['releve', 'convention', 'reussite', 'scolarite'] as $feuille): ?>
+            <div class="scene-calque" data-feuille="<?= $feuille ?>">
+                <img src="<?= url('assets/img/accueil/' . $feuille . '.webp') ?>" width="1840" height="860" alt="">
+            </div>
+        <?php endforeach; ?>
     </div>
 </section>
+</div>
 
-<div class="container accueil-cartes">
+<section class="accueil-cartes">
+<div class="container">
     <div class="row g-4">
-        <div class="col-lg-6">
+        <div class="col-lg-6" data-parallaxe="60">
             <div class="carte h-100 d-flex flex-column">
                 <div class="carte-icone">
-                    <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                    <i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i>
                 </div>
                 <h2 class="carte-titre">Faire une demande</h2>
                 <p class="carte-texte">
@@ -56,15 +61,15 @@ $etapes = [
                     <?php endforeach; ?>
                 </div>
                 <a href="<?= url('etudiant/demande.php') ?>" class="btn btn-primary btn-lg mt-auto align-self-start">
-                    Faire une demande →
+                    Faire une demande <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
 
-        <div class="col-lg-6">
+        <div class="col-lg-6" data-parallaxe="170">
             <div class="carte h-100 d-flex flex-column">
                 <div class="carte-icone">
-                    <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 </div>
                 <h2 class="carte-titre">Suivre ma demande</h2>
                 <p class="carte-texte">
@@ -90,20 +95,22 @@ $etapes = [
         </div>
     </div>
 </div>
+</section>
 
 <section class="container etapes">
-    <h2 class="etapes-titre">Comment ça marche ?</h2>
-    <div class="row g-4">
-        <?php foreach ($etapes as $i => [$titreEtape, $texteEtape]): ?>
-            <div class="col-sm-6 col-lg-3">
-                <div class="etape">
-                    <span class="etape-numero"><?= $i + 1 ?></span>
-                    <h3 class="etape-titre"><?= e($titreEtape) ?></h3>
-                    <p class="etape-texte"><?= e($texteEtape) ?></p>
-                </div>
-            </div>
-        <?php endforeach; ?>
-    </div>
+    <h2 class="etapes-titre" data-parallaxe="30">Étapes d’une demande</h2>
+    <?php require __DIR__ . '/templates/etapes.php'; ?>
 </section>
+
+<!-- defer : exécutés dans cet ordre, une fois la page lue -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"
+        integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"
+        integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"
+        integrity="sha384-/Mc/2ffICYME94wcPOYwoL99IzpbvFsDTty0/5V5t22x2n26tp8JRSsxKjvgZuZs" crossorigin="anonymous"></script>
+<script defer src="<?= url('assets/js/papier.js') ?>"></script>
+<script defer src="<?= url('assets/js/accueil.js') ?>"></script>
+<script defer src="<?= url('assets/js/etapes.js') ?>"></script>
 
 <?php require __DIR__ . '/templates/footer.php'; ?>

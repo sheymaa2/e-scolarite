@@ -107,7 +107,7 @@ require __DIR__ . '/../templates/header.php';
             <?php if (!$demandes): ?>
                 <p class="mb-4">Vous n’avez encore fait aucune demande.</p>
             <?php else: ?>
-                <div class="table-responsive mb-4">
+                <div class="table-responsive tableau mb-4">
                     <table class="table align-middle mb-0">
                         <thead>
                             <tr><th>N° de suivi</th><th>Document</th><th>Statut</th><th>Déposée le</th><th>Traitée le</th></tr>
@@ -115,7 +115,7 @@ require __DIR__ . '/../templates/header.php';
                         <tbody>
                             <?php foreach ($demandes as $d): ?>
                                 <tr>
-                                    <td><strong><?= e($d['numero_suivi']) ?></strong></td>
+                                    <td class="text-nowrap"><strong><?= e($d['numero_suivi']) ?></strong></td>
                                     <td><?= e($d['type_document']) ?></td>
                                     <td>
                                         <span class="badge statut statut-<?= e(strtolower(str_replace('_', '-', $d['statut']))) ?>">
@@ -135,7 +135,7 @@ require __DIR__ . '/../templates/header.php';
             <?php endif; ?>
 
             <div class="d-flex flex-wrap gap-2">
-                <a href="<?= url('etudiant/suivi.php') ?>" class="btn btn-primary">Suivre une demande</a>
+                <a href="<?= url('etudiant/suivi.php') ?>" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass me-2" aria-hidden="true"></i>Suivre une demande</a>
                 <a href="<?= url('index.php') ?>" class="btn btn-contour">Retour à l’accueil</a>
             </div>
         </div>
