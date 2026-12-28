@@ -57,3 +57,14 @@ function url(string $chemin = ''): string
 {
     return BASE_URL . '/' . ltrim($chemin, '/');
 }
+
+/**
+ * « de » + nom d'un document en minuscules, avec élision devant une voyelle :
+ *   deDocument('Attestation de scolarité') => 'd’attestation de scolarité'
+ *   deDocument('Relevé de notes')          => 'de relevé de notes'
+ */
+function deDocument(string $libelle): string
+{
+    $libelle = mb_strtolower($libelle);
+    return (preg_match('/^[aeiouyéèêh]/u', $libelle) ? 'd’' : 'de ') . $libelle;
+}
