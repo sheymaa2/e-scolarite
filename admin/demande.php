@@ -23,7 +23,7 @@ $demande = $numero !== '' ? Demande::trouver($numero) : null;
 
 // Lien de retour. Depuis l'historique (ESCO-41), on y revient avec les mêmes filtres : seuls les
 // filtres connus sont repris, et le lien mène toujours à l'historique, jamais à une autre adresse.
-$retour = [url('admin/demandes.php'), '← Retour aux demandes'];
+$retour = [url('admin/demandes.php'), 'Retour aux demandes'];
 if (is_string($_GET['historique'] ?? null)) {
     parse_str($_GET['historique'], $recherche);
     $recherche = array_filter(
@@ -32,7 +32,7 @@ if (is_string($_GET['historique'] ?? null)) {
     );
     $retour = [
         url('admin/historique.php') . ($recherche ? '?' . http_build_query($recherche) : ''),
-        '← Retour à l\'historique',
+        'Retour à l\'historique',
     ];
 }
 
@@ -45,7 +45,7 @@ if ($demande === null || ($agent !== null && !$agent->peutTraiter($demande))) {
     require __DIR__ . '/../templates/header.php';
     echo '<div class="carte"><h1 class="h4">Demande introuvable</h1>'
        . '<p class="text-secondary">Cette demande n’existe pas ou n’appartient pas à votre service.</p>'
-       . '<a class="btn btn-contour" href="' . e($retour[0]) . '">' . e($retour[1]) . '</a></div>';
+       . '<a class="btn btn-contour" href="' . e($retour[0]) . '"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>' . e($retour[1]) . '</a></div>';
     require __DIR__ . '/../templates/footer.php';
     exit;
 }
@@ -142,7 +142,7 @@ $ligne = fn(string $libelle, string $valeur) =>
     . '<dd class="col-7 col-md-8 fw-semibold mb-0">' . e($valeur) . '</dd></div>';
 ?>
 
-<a class="d-inline-block mb-3" href="<?= e($retour[0]) ?>"><?= e($retour[1]) ?></a>
+<a class="d-inline-block mb-3" href="<?= e($retour[0]) ?>"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i><?= e($retour[1]) ?></a>
 
 <div class="mb-4">
     <h1 class="h2 mb-1 d-flex flex-wrap align-items-center gap-2">
@@ -205,12 +205,12 @@ $ligne = fn(string $libelle, string $valeur) =>
         <div class="carte mb-4">
             <h2 class="h5 mb-1">Document généré</h2>
             <p class="small text-secondary">Le PDF a été généré automatiquement à partir du modèle. Relisez-le avant de décider.</p>
-            <div class="border rounded-3 px-3 py-2 mb-3 bg-white d-flex align-items-center gap-2">
-                <svg class="icone text-danger" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <div class="border rounded-3 px-3 py-2 mb-3 bg-body d-flex align-items-center gap-2">
+                <i class="fa-solid fa-file-pdf text-danger" aria-hidden="true"></i>
                 <?= $fichierPdf !== null ? e($fichierPdf) : 'Le PDF n’a pas pu être généré.' ?>
             </div>
             <a class="btn btn-contour" href="<?= e($lienPdf) ?>" target="_blank" rel="noopener">
-                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <i class="fa-solid fa-download" aria-hidden="true"></i>
                 Télécharger le PDF
             </a>
         </div>

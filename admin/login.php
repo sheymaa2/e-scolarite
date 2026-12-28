@@ -50,56 +50,57 @@ $titre = 'Connexion';
 require __DIR__ . '/../templates/header.php';
 ?>
 
-<div class="row justify-content-center py-lg-4">
-    <div class="col-md-8 col-lg-5">
-        <div class="carte">
-            <div class="carte-icone">
-                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+<?php $scene = $echec || $erreurs ? 'echec' : ($info ? 'info' : ''); ?>
+<div class="connexion">
+    <?php require __DIR__ . '/../templates/poste-agent.php'; ?>
+    <div class="connexion-formulaire">
+        <h1 class="carte-titre">Espace administration</h1>
+        <p class="carte-texte">Connectez-vous avec votre identifiant et votre mot de passe.</p>
+
+        <?php if ($info): ?>
+            <div class="alert alert-success" role="status"><?= e($info) ?></div>
+        <?php endif; ?>
+        <?php if ($echec): ?>
+            <div class="alert alert-danger" role="alert"><?= e($echec) ?></div>
+        <?php endif; ?>
+
+        <form action="<?= url('admin/login.php') ?>" method="post" novalidate>
+            <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf_connexion']) ?>">
+
+            <div class="mb-3">
+                <label for="login" class="form-label">Identifiant</label>
+                <input type="text" class="form-control<?= isset($erreurs['login']) || $echec ? ' is-invalid' : '' ?>"
+                       id="login" name="login" value="<?= e($login) ?>"
+                       autocomplete="username" autofocus required>
+                <?php if (isset($erreurs['login'])): ?>
+                    <div class="invalid-feedback"><?= e($erreurs['login']) ?></div>
+                <?php endif; ?>
             </div>
-            <h1 class="carte-titre">Espace administration</h1>
-            <p class="carte-texte">Connectez-vous avec votre identifiant et votre mot de passe.</p>
 
-            <?php if ($info): ?>
-                <div class="alert alert-success" role="status"><?= e($info) ?></div>
-            <?php endif; ?>
-            <?php if ($echec): ?>
-                <div class="alert alert-danger" role="alert"><?= e($echec) ?></div>
-            <?php endif; ?>
+            <div class="mb-4">
+                <label for="mot_de_passe" class="form-label">Mot de passe</label>
+                <input type="password" class="form-control<?= isset($erreurs['mot_de_passe']) || $echec ? ' is-invalid' : '' ?>"
+                       id="mot_de_passe" name="mot_de_passe"
+                       autocomplete="current-password" required>
+                <?php if (isset($erreurs['mot_de_passe'])): ?>
+                    <div class="invalid-feedback"><?= e($erreurs['mot_de_passe']) ?></div>
+                <?php endif; ?>
+            </div>
 
-            <form action="<?= url('admin/login.php') ?>" method="post" novalidate>
-                <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf_connexion']) ?>">
+            <button type="submit" class="btn btn-primary btn-lg w-100">Se connecter</button>
+        </form>
 
-                <div class="mb-3">
-                    <label for="login" class="form-label">Identifiant</label>
-                    <input type="text" class="form-control<?= isset($erreurs['login']) || $echec ? ' is-invalid' : '' ?>"
-                           id="login" name="login" value="<?= e($login) ?>"
-                           autocomplete="username" autofocus required>
-                    <?php if (isset($erreurs['login'])): ?>
-                        <div class="invalid-feedback"><?= e($erreurs['login']) ?></div>
-                    <?php endif; ?>
-                </div>
-
-                <div class="mb-4">
-                    <label for="mot_de_passe" class="form-label">Mot de passe</label>
-                    <input type="password" class="form-control<?= isset($erreurs['mot_de_passe']) || $echec ? ' is-invalid' : '' ?>"
-                           id="mot_de_passe" name="mot_de_passe"
-                           autocomplete="current-password" required>
-                    <?php if (isset($erreurs['mot_de_passe'])): ?>
-                        <div class="invalid-feedback"><?= e($erreurs['mot_de_passe']) ?></div>
-                    <?php endif; ?>
-                </div>
-
-                <button type="submit" class="btn btn-primary btn-lg w-100">Se connecter</button>
-            </form>
-
-            <p class="text-center small mt-4 mb-1" style="color: var(--esco-gris);">
-                Mot de passe oublié ? Adressez-vous au service informatique de l'école.
-            </p>
-            <p class="text-center small mb-0">
-                <a href="<?= url('index.php') ?>">← Retour à l'espace étudiant</a>
-            </p>
-        </div>
+        <p class="small mt-4 mb-1" style="color: var(--esco-gris);">
+            Mot de passe oublié ? Adressez-vous au service informatique de l'école.
+        </p>
+        <p class="small mb-0">
+            <a href="<?= url('index.php') ?>"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Retour à l'espace étudiant</a>
+        </p>
     </div>
 </div>
+
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"
+        integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+<script defer src="<?= url('assets/js/connexion.js') ?>"></script>
 
 <?php require __DIR__ . '/../templates/footer.php'; ?>

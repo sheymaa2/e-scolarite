@@ -53,20 +53,36 @@ $estActif = fn(string $chemin): bool => str_ends_with($pageCourante, '/' . $chem
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($titre) ?> — e-Scolarité</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <!-- Glissement d'une page à l'autre : ici et non dans style.css, chargé trop tard pour l'activer -->
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+    <script>
+        // Thème choisi, sinon celui de l'ordinateur. Placé avant les styles pour éviter un flash blanc.
+        (function () {
+            let theme = null;
+            try { theme = localStorage.getItem('escolarite-theme'); } catch (e) { /* stockage bloqué */ }
+            if (theme !== 'dark' && theme !== 'light') {
+                theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.dataset.bsTheme = theme;
+        })();
+
+        // Pilule de défilement (app.js) : souris et grand écran seulement. Sinon, barre du navigateur
+        if (matchMedia('(min-width: 992px) and (hover: hover) and (pointer: fine)').matches
+            && !matchMedia('(forced-colors: active), (prefers-contrast: more)').matches) {
+            document.documentElement.classList.add('avec-pilule');
+        }
+    </script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="<?= url('assets/fontawesome/css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= url('assets/css/style.css') ?>">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
 <header class="entete">
     <nav class="navbar navbar-expand-lg">
-        <div class="container">
+        <div class="ilot" id="ilot">
             <a class="navbar-brand marque" href="<?= url($estAdmin ? 'admin/dashboard.php' : 'index.php') ?>">
                 <img src="<?= url('assets/img/logo-ensa.png') ?>" alt="Logo ENSA Tétouan" class="marque-logo">
-                <span class="marque-separateur" aria-hidden="true"></span>
                 <span class="marque-texte">
                     <span class="marque-nom">e-Scolarité</span>
                     <span class="marque-sous-titre">
@@ -75,13 +91,20 @@ $estActif = fn(string $chemin): bool => str_ends_with($pageCourante, '/' . $chem
                 </span>
             </a>
 
+            <!-- Mode clair / sombre (assets/js/app.js) ; à droite de l'en-tête sur grand écran -->
+            <button type="button" class="theme-bouton ms-auto me-2 order-lg-last ms-lg-2 me-lg-0" id="theme-bouton"
+                    role="switch" aria-checked="false" aria-label="Mode sombre">
+                <i class="fa-solid fa-sun" aria-hidden="true"></i>
+                <i class="fa-solid fa-moon" aria-hidden="true"></i>
+            </button>
+
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
                     aria-controls="menu" aria-expanded="false" aria-label="Ouvrir le menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
             <div class="collapse navbar-collapse" id="menu">
-                <ul class="navbar-nav menu-pastille mx-lg-auto my-3 my-lg-0">
+                <ul class="navbar-nav menu">
                     <?php foreach ($liens as $chemin => $libelle): ?>
                         <li class="nav-item">
                             <a class="nav-link<?= $estActif($chemin) ? ' active' : '' ?>"
@@ -93,12 +116,12 @@ $estActif = fn(string $chemin): bool => str_ends_with($pageCourante, '/' . $chem
 
                 <?php if ($estAdmin): ?>
                     <a href="<?= url('admin/logout.php') ?>" class="btn btn-contour">
-                        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                         Déconnexion
                     </a>
                 <?php else: ?>
                     <a href="<?= url('admin/login.php') ?>" class="btn btn-contour">
-                        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
                         Espace administration
                     </a>
                 <?php endif; ?>

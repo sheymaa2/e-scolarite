@@ -61,7 +61,7 @@ require __DIR__ . '/../templates/header.php';
 ?>
 
 <div class="mb-4">
-    <h1 class="h2 mb-1">Demandes en attente</h1>
+    <h1 class="titre-page mb-1">Demandes en attente</h1>
     <p class="text-secondary mb-0">
         <?= e($moi['service'] !== null ? (SERVICES[$moi['service']] ?? $moi['service']) : 'Tous les services') ?>
         · demandes classées par type de document
@@ -71,31 +71,31 @@ require __DIR__ . '/../templates/header.php';
 <?php if ($message): ?>
     <div class="alert alert-<?= e($message[0]) ?> d-flex align-items-center gap-2" role="alert">
         <?php if ($message[0] === 'success'): ?>
-            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
         <?php endif; ?>
         <span><?= e($message[1]) ?></span>
     </div>
 <?php endif; ?>
 
-<div class="carte">
-    <ul class="nav nav-underline gap-3 border-bottom mb-3">
+<div class="panneau">
+    <ul class="nav onglets mb-3">
         <?php foreach ($types as $code => $libelle): ?>
             <?php $actif = $onglet === $code; ?>
             <li class="nav-item">
                 <a class="nav-link<?= $actif ? ' active' : '' ?>" href="<?= e(url('admin/demandes.php') . '?type=' . urlencode($code)) ?>">
                     <?= e($libelle) ?>
-                    <span class="badge rounded-pill <?= $actif ? 'text-bg-primary' : 'text-bg-light' ?>"><?= $compteurs[$code] ?></span>
+                    <span class="onglet-nombre"><?= $compteurs[$code] ?></span>
                 </a>
             </li>
         <?php endforeach; ?>
     </ul>
 
     <p class="small text-secondary d-flex align-items-center gap-2 mb-3">
-        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        <i class="fa-solid fa-arrow-down-short-wide" aria-hidden="true"></i>
         De la plus ancienne à la plus récente
     </p>
 
-    <div class="table-responsive">
+    <div class="table-responsive tableau">
         <table class="table align-middle mb-0">
             <thead>
                 <tr>
@@ -111,7 +111,7 @@ require __DIR__ . '/../templates/header.php';
             <?php if (!$lignes): ?>
                 <tr>
                     <td colspan="6" class="text-center text-secondary py-5">
-                        <svg class="icone mb-2" style="width: 28px; height: 28px;" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                        <i class="fa-solid fa-inbox tableau-vide" aria-hidden="true"></i>
                         <div>Aucune demande <?= e(deDocument($types[$onglet] ?? 'document')) ?> en attente.</div>
                     </td>
                 </tr>
@@ -123,8 +123,8 @@ require __DIR__ . '/../templates/header.php';
                         <div class="fw-semibold"><?= e($l['numero_suivi']) ?></div>
                         <?php if ($l['relancee'] || $l['reclamation_ouverte']): ?>
                             <div class="d-flex flex-wrap gap-1 mt-1">
-                                <?php if ($l['relancee']): ?><span class="badge bg-warning-subtle text-warning-emphasis">Relancée</span><?php endif; ?>
-                                <?php if ($l['reclamation_ouverte']): ?><span class="badge bg-primary-subtle text-primary-emphasis">Réclamation ouverte</span><?php endif; ?>
+                                <?php if ($l['relancee']): ?><span class="badge marque-relance"><i class="fa-solid fa-bell" aria-hidden="true"></i>Relancée</span><?php endif; ?>
+                                <?php if ($l['reclamation_ouverte']): ?><span class="badge marque-reclamation"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i>Réclamation ouverte</span><?php endif; ?>
                             </div>
                         <?php endif; ?>
                     </td>
@@ -136,7 +136,7 @@ require __DIR__ . '/../templates/header.php';
                     </td>
                     <td>
                         <?php if ($l['en_retard']): ?>
-                            <span class="en-retard">En retard</span>
+                            <span class="en-retard"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>En retard</span>
                             <div class="small text-secondary">
                                 <?= $l['jours_ouvrables'] ?> jour<?= $l['jours_ouvrables'] > 1 ? 's' : '' ?> ouvrable<?= $l['jours_ouvrables'] > 1 ? 's' : '' ?>
                             </div>
@@ -145,13 +145,13 @@ require __DIR__ . '/../templates/header.php';
                         <?php endif; ?>
                     </td>
                     <td class="text-end text-nowrap">
-                        <a class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" href="<?= e($detail) ?>">
-                            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <a class="btn btn-contour btn-sm" href="<?= e($detail) ?>">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
                             Voir
                         </a>
                         <a class="btn btn-contour btn-sm"
                            href="<?= url('admin/telecharger.php') ?>?numero=<?= urlencode($l['numero_suivi']) ?>" target="_blank" rel="noopener">
-                            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <i class="fa-solid fa-download" aria-hidden="true"></i>
                             Télécharger le PDF
                         </a>
                     </td>
