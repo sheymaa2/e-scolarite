@@ -26,10 +26,10 @@
     // Le curseur est prêt dans le premier champ
     element.addEventListener('shown.bs.offcanvas', () => document.getElementById('nom').focus());
 
-    // Après fermeture, l'adresse ne garde pas « ?modifier=… » : actualiser ne rouvre pas le panneau
-    element.addEventListener('hidden.bs.offcanvas', () => history.replaceState(null, '', location.pathname));
+    // Après fermeture, l'adresse redevient celle de la liste : actualiser ne rouvre pas le panneau
+    element.addEventListener('hidden.bs.offcanvas', () => history.replaceState(null, '', element.querySelector('.btn-close').href));
 
-    // Erreur de saisie, ou lien « ?modifier=… » ouvert directement
+    // Erreur de saisie, ou lien « Modifier » ouvert directement
     if (element.classList.contains('a-ouvrir')) {
         panneau.show();
     }

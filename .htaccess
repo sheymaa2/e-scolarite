@@ -1,0 +1,12 @@
+# Adresses de la forme controller/action : tout passe par index.php
+Options -Indexes
+RewriteEngine On
+
+# Dossiers internes et fichiers du projet : jamais ouverts directement (PDF des étudiants, mots de passe…)
+RewriteRule ^(config|controllers|database|models|storage|templates|vendor|views)(/|$) - [F,NC]
+RewriteRule (^|/)\. - [F,NC]
+RewriteRule \.(md|json|lock|sql)$ - [F,NC]
+
+# Un vrai fichier (assets/…) est servi tel quel ; le reste va au contrôleur frontal
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]

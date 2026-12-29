@@ -258,7 +258,7 @@ html {
 }
 
 /* D'une page à l'autre, l'îlot reste en place et l'onglet actif glisse vers son nouveau lien.
-   L'animation est activée dans templates/header.php ; les navigateurs qui ne la
+   L'animation est activée dans views/gabarit/entete.php ; les navigateurs qui ne la
    connaissent pas changent de page normalement. */
 @media (prefers-reduced-motion: no-preference) {
     .ilot { view-transition-name: ilot; }

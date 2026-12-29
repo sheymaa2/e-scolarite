@@ -31,45 +31,79 @@ PHP 8 (sans framework) · MySQL · Bootstrap 5 · Dompdf (PDF) · PHPMailer + Ma
 
 Les bibliothèques Dompdf et PHPMailer sont déjà dans `vendor/` : rien à installer.
 
-## Arborescence
+## Architecture MVC
+
+Toutes les pages passent par `index.php`. L'adresse a la forme **controller/action** :
+
+```
+/e-scolarite/demande/creer              =>  DemandeController::creer()
+/e-scolarite/demande/detail?numero=…    =>  DemandeController::detail()
+/e-scolarite/                           =>  AccueilController::index()
+```
 
 ```
 e-scolarite/
+  index.php      contrôleur frontal : lit l'adresse et appelle l'action
+  .htaccess      envoie les adresses à index.php, interdit l'accès direct aux dossiers internes
+  controllers/   un contrôleur par sujet ; Controller.php contient les méthodes communes
+  models/        une classe par classe du diagramme + FormulaireDemande, Database, Mailer, PdfGenerator
+  views/         <controller>/<action>.php ; gabarit/ (en-tête, pied) ; partiels/ (dessins, étapes)
+  templates/     documents/ : modèles HTML des 4 PDF (chemins enregistrés dans la base)
   config/        config.example.php, init.php (config.php : local, ignoré)
   database/      schema.sql, seed.sql
-  classes/       une classe PHP par classe du diagramme + Database.php, Mailer.php, PdfGenerator.php
-  etudiant/      pages de l'espace étudiant
-  admin/         pages de l'espace administration (agents et administrateur)
-  templates/     header.php, footer.php, documents/ (modèles HTML des 4 documents)
   assets/        css/, js/, img/
   storage/       documents/ (PDF générés, ignorés par Git)
   vendor/        Dompdf et PHPMailer
-  index.php      page d'accueil
 ```
+
+| Adresse | Page | Accès |
+|---|---|---|
+| `accueil/index` | Accueil | tous |
+| `demande/creer`, `demande/confirmer`, `demande/suivre` | Faire, confirmer et suivre une demande | étudiant |
+| `etudiant/historique` | Voir toutes mes demandes | étudiant |
+| `reclamation/creer` | Déposer une réclamation | étudiant |
+| `personnel/connexion`, `personnel/deconnexion` | Connexion du personnel | personnel |
+| `dashboard/index` | Dashboard | personnel |
+| `demande/liste`, `demande/historique`, `demande/detail`, `demande/telecharger` | Demandes et PDF | personnel |
+| `demande/valider`, `demande/refuser`, `demande/renvoyer` | Décision et renvoi de l'email | agent |
+| `reclamation/liste`, `reclamation/repondre` | Réclamations | agent |
+| `relance/liste`, `relance/envoyer` | Relances | administrateur |
+| `agent/liste`, `agent/creer`, `agent/modifier`, `agent/statut` | Comptes des agents | administrateur |
+| `journal/liste` | Journal des actions | administrateur |
+
+Les adresses utilisent le module `rewrite` d'Apache, déjà activé dans XAMPP. Si l'accueil s'affiche mais que les autres pages donnent « Not Found », vérifier dans `httpd.conf` que la ligne `LoadModule rewrite_module` n'a pas de `#` et que `AllowOverride All` est présent pour `htdocs`.
 
 ## Écrire une page
 
-Chaque page commence et finit de la même façon :
+1. **Le modèle** (`models/`) contient les requêtes SQL et les règles de gestion.
+2. **Le contrôleur** (`controllers/`) lit la requête, appelle le modèle, puis affiche une vue :
 
 ```php
-<?php
-require_once __DIR__ . '/../config/init.php';   // configuration, session, classes
+class JournalController extends Controller
+{
+    public function liste(): void                       // adresse : journal/liste
+    {
+        $this->exigerConnexion(Personnel::PROFIL_ADMIN);
 
-$titre = 'Suivre ma demande';                  // titre de l'onglet
-// $espace = 'admin';                          // pour une page de l'espace administration
-require __DIR__ . '/../templates/header.php';
-?>
-
-<!-- contenu de la page (Bootstrap) -->
-
-<?php require __DIR__ . '/../templates/footer.php'; ?>
+        $this->afficher('journal/liste', [              // views/journal/liste.php
+            'titre'  => 'Journal des actions',
+            'espace' => 'admin',
+            'lignes' => JournalAction::lister(300),     // $lignes dans la vue
+        ]);
+    }
+}
 ```
+
+3. **La vue** (`views/`) affiche seulement les variables reçues. L'en-tête et le pied sont ajoutés par `afficher()`.
+
+Un nom d'action s'écrit en minuscules, en un seul mot. Une méthode qui n'est pas une page est `private`.
 
 Règles à respecter partout :
 
-- base de données : uniquement `Database::getConnexion()` et des **requêtes préparées** ;
+- base de données : uniquement `Database::getConnexion()` et des **requêtes préparées**, dans `models/` ;
 - affichage : tout texte venant d'un formulaire ou de la base passe par `e($texte)` ;
-- adresses internes : `url('etudiant/suivi.php')` ;
+- adresses internes : `url('demande/suivre')` ;
+- formulaire POST : `$this->jeton('nom')` transmis à la vue (`$csrf`), `$this->jetonValide('nom')` à la réception ;
 - statuts : `EN_ATTENTE`, `ACCEPTEE`, `REFUSEE`, `OUVERTE`, `TRAITEE`, avec les classes CSS `statut-en-attente`, `statut-acceptee`, etc.
 
 ## Travailler avec Git

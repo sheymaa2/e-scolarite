@@ -2,7 +2,7 @@
 // Chaque page ajoute ici, ou dans son propre fichier assets/js/<page>.js, son JavaScript.
 
 // ---------- Mode clair / sombre ----------
-// Bootstrap et style.css suivent l'attribut data-bs-theme de <html>, posé dans header.php.
+// Bootstrap et style.css suivent l'attribut data-bs-theme de <html>, posé dans views/gabarit/entete.php.
 (function () {
     const page = document.documentElement;
     const bouton = document.getElementById('theme-bouton');
@@ -59,7 +59,7 @@
 })();
 
 // ---------- Pilule de défilement ----------
-// La classe avec-pilule est posée dans header.php (souris et grand écran).
+// La classe avec-pilule est posée dans views/gabarit/entete.php (souris et grand écran).
 (function () {
     const page = document.documentElement;
     if (!page.classList.contains('avec-pilule')) {

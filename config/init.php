@@ -1,12 +1,8 @@
 <?php
 /**
- * Initialisation commune — à inclure en PREMIÈRE ligne de chaque page :
- *
- *   require_once __DIR__ . '/../config/init.php';   // page dans etudiant/ ou admin/
- *   require_once __DIR__ . '/config/init.php';      // page à la racine (index.php)
- *
- * Elle charge la configuration, démarre la session et charge
- * automatiquement les classes du dossier classes/.
+ * Initialisation commune, chargée par index.php avant chaque action :
+ * configuration, session, chargement automatique des classes et petites fonctions
+ * utilisables partout (e, url, deDocument, dateValide).
  */
 
 $fichierConfig = __DIR__ . '/config.php';
@@ -33,9 +29,11 @@ if (file_exists($autoloadComposer)) {
     require_once $autoloadComposer;
 }
 
-// Chargement automatique des classes : new Demande() charge classes/Demande.php
+// Chargement automatique : new Demande() charge models/Demande.php,
+// new DemandeController() charge controllers/DemandeController.php
 spl_autoload_register(function (string $classe): void {
-    $fichier = __DIR__ . '/../classes/' . $classe . '.php';
+    $dossier = str_ends_with($classe, 'Controller') ? 'controllers' : 'models';
+    $fichier = __DIR__ . '/../' . $dossier . '/' . $classe . '.php';
     if (file_exists($fichier)) {
         require_once $fichier;
     }
@@ -51,7 +49,7 @@ function e(?string $texte): string
 }
 
 /**
- * Construit une adresse de l'application : url('etudiant/demande.php')
+ * Construit une adresse de l'application : url('demande/creer'), ou url() pour l'accueil
  */
 function url(string $chemin = ''): string
 {
@@ -67,4 +65,11 @@ function deDocument(string $libelle): string
 {
     $libelle = mb_strtolower($libelle);
     return (preg_match('/^[aeiouyéèêh]/u', $libelle) ? 'd’' : 'de ') . $libelle;
+}
+
+/** Vérifie une date AAAA-MM-JJ */
+function dateValide(string $date): bool
+{
+    $d = DateTime::createFromFormat('!Y-m-d', $date);
+    return $d !== false && $d->format('Y-m-d') === $date;
 }
