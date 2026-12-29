@@ -7,6 +7,7 @@
  * consulte en lecture seule : il ne valide ni ne refuse (supervision).
  * Valider ouvre une fenêtre de confirmation ; Refuser ouvre une fenêtre avec le motif et le
  * message, tous deux obligatoires (RG-11). Une décision est définitive.
+ * Si l'email de la décision n'est pas parti, l'agent peut le renvoyer.
  *
  * Ouverte depuis l'historique, la page propose « Retour à l'historique » avec les mêmes filtres
  * (ESCO-41) ; sinon « Retour aux demandes ».
@@ -70,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $action = $_POST['action'] ?? '';
             if ($action === 'valider') {
                 $resultat  = $agent->valider($demande);
-                $versListe = true;
+                $versListe = !$demande->emailARenvoyer();   // email non envoyé : on reste ici, avec le bouton « Renvoyer l'email »
                 $message   = !$resultat['decision']
                     ? ['info', 'Cette demande a déjà été traitée.']
                     : ($resultat['email']
@@ -78,12 +79,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         : ['warning', 'Demande validée et enregistrée, mais l\'email n\'a pas pu être envoyé à l\'étudiant.']);
             } elseif ($action === 'refuser') {
                 $resultat  = $agent->refuser($demande, (int) ($_POST['motif'] ?? 0), (string) ($_POST['message'] ?? ''));
-                $versListe = true;
+                $versListe = !$demande->emailARenvoyer();
                 $message   = !$resultat['decision']
                     ? ['info', 'Cette demande a déjà été traitée.']
                     : ($resultat['email']
                         ? ['success', 'Demande refusée, email envoyé à l\'étudiant.']
                         : ['warning', 'Demande refusée et enregistrée, mais l\'email n\'a pas pu être envoyé à l\'étudiant.']);
+            } elseif ($action === 'renvoyer') {
+                $message = match ($agent->renvoyerEmail($demande)) {
+                    true  => ['success', 'Email envoyé à l\'étudiant.'],
+                    false => ['warning', 'L\'email n\'a pas pu être envoyé. Réessayez dans quelques minutes.'],
+                    null  => ['info', 'L\'email de cette demande a déjà été envoyé.'],
+                };
             }
         } catch (InvalidArgumentException $erreur) {
             $message = ['danger', 'Choisissez un motif et écrivez un message pour l\'étudiant.'];   // RG-11
@@ -229,6 +236,16 @@ $ligne = fn(string $libelle, string $valeur) =>
                 <p class="small text-secondary mb-0">L'administrateur supervise les demandes : il ne les valide ni ne les refuse.</p>
             <?php else: ?>
                 <p class="small text-secondary mb-0">Cette demande a déjà été traitée : la décision est définitive.</p>
+                <?php if ($demande->emailARenvoyer()): ?>
+                    <p class="mt-3 mb-0"><i class="fa-solid fa-envelope text-danger me-2" aria-hidden="true"></i>L'étudiant n'a pas reçu l'email de cette décision.</p>
+                    <?php if ($agent !== null): ?>
+                        <form class="mt-3" method="post" action="<?= e(url($adresse)) ?>">
+                            <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf_decision']) ?>">
+                            <input type="hidden" name="action" value="renvoyer">
+                            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-2" aria-hidden="true"></i>Renvoyer l'email</button>
+                        </form>
+                    <?php endif; ?>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
     </div>

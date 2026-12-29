@@ -202,6 +202,25 @@ abstract class Demande
     }
 
     /**
+     * PDF avec le cachet et la signature, joint à l'email d'acceptation (RG-25). Le PDF produit avant
+     * la décision n'a pas de cachet : il est refait. Celui produit après la décision est gardé tel quel.
+     *
+     * @return string|null null si le PDF ne peut pas être produit
+     */
+    public function documentCachete(): ?string
+    {
+        $fait = $this->dateGeneration !== null && $this->dateDecision !== null && $this->dateGeneration > $this->dateDecision
+            && $this->cheminPdf !== null && is_file(__DIR__ . '/../' . $this->cheminPdf);
+        return $fait ? $this->cheminPdf : $this->genererDocument();
+    }
+
+    /** L'email de la décision n'est pas parti : l'agent peut le renvoyer */
+    public function emailARenvoyer(): bool
+    {
+        return $this->statut !== 'EN_ATTENTE' && !$this->emailEnvoye;
+    }
+
+    /**
      * Historique des demandes TRAITÉES (acceptées ou refusées), avec filtres (ESCO-18 — étape 15).
      * Les plus récemment traitées d'abord.
      *
@@ -261,7 +280,7 @@ abstract class Demande
         $total = (int) $compte->fetchColumn();
 
         $requete = $bd->prepare(
-            "SELECT d.numero_suivi, d.statut, d.date_depot, d.date_decision, d.code_type_document,
+            "SELECT d.numero_suivi, d.statut, d.date_depot, d.date_decision, d.code_type_document, d.email_envoye,
                     t.libelle AS type_document, s.nom AS service,
                     e.numero_apogee, CONCAT(e.prenom, ' ', e.nom) AS etudiant,
                     p.nom AS agent, m.libelle AS motif_refus

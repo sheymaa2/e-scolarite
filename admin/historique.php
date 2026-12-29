@@ -189,6 +189,9 @@ require __DIR__ . '/../templates/header.php';
                         <?php if ($l['motif_refus']): ?>
                             <div class="small text-secondary mt-1"><?= e($l['motif_refus']) ?></div>
                         <?php endif; ?>
+                        <?php if (!$l['email_envoye']): ?>
+                            <div class="small text-danger text-nowrap mt-1"><i class="fa-solid fa-envelope me-1" aria-hidden="true"></i>Email non envoyé</div>
+                        <?php endif; ?>
                     </td>
                     <td class="small"><?= e($l['agent'] ?? '—') ?></td>
                 </tr>
